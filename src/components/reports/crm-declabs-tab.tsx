@@ -80,7 +80,16 @@ function diaBR(iso: string | null | undefined): string {
 
 const noPeriodo = (dia: string, ini: string, fim: string) => !!dia && dia >= ini && dia <= fim;
 
-export function CrmDeclabsTab({ activeReport, startDateStr, endDateStr, leads = [], pedidos = [] }: CrmDeclabsTabProps) {
+export function CrmDeclabsTab({ activeReport, startDateStr, endDateStr: fimRelatorio, leads = [], pedidos = [] }: CrmDeclabsTabProps) {
+  // Os períodos do relatório terminam ontem (Google/GA4 só têm o dia fechado). O CRM é copiado a
+  // cada 15 min, então, como no painel do CRM, o dia de hoje entra quando o período acaba ontem.
+  const endDateStr = useMemo(() => {
+    const hoje = new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+    const ontem = new Date(hoje + "T12:00:00");
+    ontem.setDate(ontem.getDate() - 1);
+    return fimRelatorio === ontem.toISOString().slice(0, 10) ? hoje : fimRelatorio;
+  }, [fimRelatorio]);
+
   // Mesmas regras do painel do CRM (src/lib/painel.ts do CRM DecLabs):
   // - entram os leads/negócios que chegaram no período;
   // - "Em negociação" = soma dos negócios nas etapas abertas (Prospecção, Qualificação, Proposta);
