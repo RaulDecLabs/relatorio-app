@@ -48,6 +48,16 @@ const ETAPAS: { id: string; nome: string }[] = [
   { id: "fechamento", nome: "Fechamento" },
 ];
 
+const ETAPAS_ABERTAS = ["prospeccao", "qualificacao", "proposta"];
+
+/** "R$ 19k", como os rótulos do painel do CRM. */
+function valorCurto(v: number): string {
+  const n = (x: number, casas: number) => x.toLocaleString("pt-BR", { maximumFractionDigits: casas });
+  if (Math.abs(v) >= 1_000_000) return `R$ ${n(v / 1_000_000, 1)}M`;
+  if (Math.abs(v) >= 1_000) return `R$ ${n(v / 1_000, 0)}k`;
+  return `R$ ${n(v, 0)}`;
+}
+
 const SITUACAO: Record<string, string> = {
   pago: "Pago",
   em_reclamacao: "Em reclamação",
@@ -71,30 +81,37 @@ function diaBR(iso: string | null | undefined): string {
 const noPeriodo = (dia: string, ini: string, fim: string) => !!dia && dia >= ini && dia <= fim;
 
 export function CrmDeclabsTab({ activeReport, startDateStr, endDateStr, leads = [], pedidos = [] }: CrmDeclabsTabProps) {
+  // Mesmas regras do painel do CRM (src/lib/painel.ts do CRM DecLabs):
+  // - entram os leads/negócios que chegaram no período;
+  // - "Em negociação" = soma dos negócios nas etapas abertas (Prospecção, Qualificação, Proposta);
+  // - "Valor ganho" = negócios na etapa Fechamento + valor líquido dos pedidos pagos do Mercado Livre;
+  // - o funil ganha a linha "Mercado Livre" depois do Fechamento.
   const crm = useMemo(() => {
-    const leadsPeriodo = leads.filter((l) => noPeriodo(diaBR(l.data_criacao), startDateStr, endDateStr));
-    const clientesPeriodo = leadsPeriodo.filter((l) => l.status === "cliente").length;
-    const perdidosPeriodo = leadsPeriodo.filter((l) => l.status === "perdido").length;
+    const soma = (lista: CrmLead[]) => lista.reduce((s, l) => s + Number(l.valor_estimado || 0), 0);
+    const etapa = (l: CrmLead) => l.estagio_funil || "prospeccao";
 
-    // Funil atual: todos os leads que não foram perdidos, pela etapa em que estão hoje.
-    const ativos = leads.filter((l) => l.status !== "perdido");
+    const leadsPeriodo = leads.filter((l) => noPeriodo(diaBR(l.data_criacao), startDateStr, endDateStr));
+    const ativos = leadsPeriodo.filter((l) => l.status !== "perdido");
+    const perdidos = leadsPeriodo.filter((l) => l.status === "perdido" || etapa(l) === "perdido");
+    const fechados = leadsPeriodo.filter((l) => etapa(l) === "fechamento");
+    const abertos = leadsPeriodo.filter((l) => ETAPAS_ABERTAS.includes(etapa(l)));
+
+    const pagosMl = pedidos.filter((p) => p.situacao === "pago" && noPeriodo(diaBR(p.data_venda), startDateStr, endDateStr));
+    const valorMl = pagosMl.reduce((s, p) => s + Number(p.valor_liquido || 0), 0);
+
     const funil = ETAPAS.map((e) => {
-      const daEtapa = ativos.filter((l) => (l.estagio_funil || "prospeccao") === e.id);
-      return {
-        name: e.nome,
-        leads: daEtapa.length,
-        valor: daEtapa.reduce((s, l) => s + Number(l.valor_estimado || 0), 0),
-      };
+      const daEtapa = leadsPeriodo.filter((l) => etapa(l) === e.id);
+      return { name: e.nome, qtd: daEtapa.length, valor: soma(daEtapa), ml: false };
     });
-    const outras = ativos.filter((l) => !ETAPAS.some((e) => e.id === (l.estagio_funil || "prospeccao")));
-    if (outras.length) {
-      funil.push({
-        name: "Outras etapas",
-        leads: outras.length,
-        valor: outras.reduce((s, l) => s + Number(l.valor_estimado || 0), 0),
-      });
-    }
-    const emNegociacao = leads.filter((l) => l.status === "em_negociacao");
+    if (pedidos.length) funil.push({ name: "Mercado Livre", qtd: pagosMl.length, valor: valorMl, ml: true });
+    const valorFunil = funil.reduce((s, f) => s + f.valor, 0);
+
+    // "Novos esta semana" não depende do período, como no CRM (semana começa no domingo).
+    const hoje = new Date(new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" }) + "T00:00:00");
+    const inicioSemana = new Date(hoje);
+    inicioSemana.setDate(hoje.getDate() - hoje.getDay());
+    const inicioSemanaStr = inicioSemana.toISOString().slice(0, 10);
+    const novosSemana = leads.filter((l) => diaBR(l.data_criacao) >= inicioSemanaStr).length;
 
     const origens: Record<string, number> = {};
     leadsPeriodo.forEach((l) => {
@@ -108,15 +125,19 @@ export function CrmDeclabsTab({ activeReport, startDateStr, endDateStr, leads = 
     return {
       totalLeads: leads.length,
       novos: leadsPeriodo.length,
-      clientesPeriodo,
-      perdidosPeriodo,
-      conversao: leadsPeriodo.length ? (clientesPeriodo / leadsPeriodo.length) * 100 : 0,
-      emNegociacao: emNegociacao.length,
-      valorNegociacao: emNegociacao.reduce((s, l) => s + Number(l.valor_estimado || 0), 0),
+      leadsAtivos: ativos.length,
+      novosSemana,
+      valorGanho: soma(fechados) + valorMl,
+      fechados: fechados.length,
+      pedidosMl: pagosMl.length,
+      emNegociacao: soma(abertos),
+      negociosAbertos: abertos.length,
+      perdidos: perdidos.length,
       funil,
+      valorFunil,
       origemData,
     };
-  }, [leads, startDateStr, endDateStr]);
+  }, [leads, pedidos, startDateStr, endDateStr]);
 
   const ml = useMemo(() => {
     const doPeriodo = pedidos.filter((p) => noPeriodo(diaBR(p.data_venda), startDateStr, endDateStr));
@@ -185,45 +206,56 @@ export function CrmDeclabsTab({ activeReport, startDateStr, endDateStr, leads = 
     );
   }
 
-  const maxFunil = Math.max(1, ...crm.funil.map((f) => f.leads));
-
   return (
     <div className="space-y-6">
       {/* ---------------- Funil de vendas ---------------- */}
       <SectionTitle
         title="Funil de Vendas (CRM DecLabs)"
-        description={`Leads que entraram de ${startDateStr.split("-").reverse().join("/")} a ${endDateStr.split("-").reverse().join("/")} e o funil como está hoje.${ultimaSync ? ` Atualizado em ${ultimaSync}.` : ""}`}
+        description={`Negócios que entraram de ${startDateStr.split("-").reverse().join("/")} a ${endDateStr.split("-").reverse().join("/")}, com as mesmas regras do painel do CRM.${ultimaSync ? ` Atualizado em ${ultimaSync}.` : ""}`}
         icon={Target}
       />
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <CustomKpiCard label="Novos leads" value={num(crm.novos)} icon={Users} hint={`${num(crm.totalLeads)} no CRM ao todo`} color="blue" />
-        <CustomKpiCard label="Viraram clientes" value={num(crm.clientesPeriodo)} icon={CheckCircle2} hint={`${crm.conversao.toFixed(1)}% dos novos leads`} color="green" />
-        <CustomKpiCard label="Em negociação" value={num(crm.emNegociacao)} icon={Handshake} hint={`${brl(crm.valorNegociacao)} estimados`} color="amber" />
-        <CustomKpiCard label="Perdidos" value={num(crm.perdidosPeriodo)} icon={RotateCcw} hint="Dos leads que entraram no período" color="red" />
+        <CustomKpiCard label="Leads ativos" value={num(crm.leadsAtivos)} icon={Users} hint={`${num(crm.novosSemana)} novos esta semana`} color="blue" />
+        <CustomKpiCard label="Valor ganho" value={brl(crm.valorGanho)} icon={CheckCircle2}
+          hint={`${num(crm.fechados)} ${crm.fechados === 1 ? "negócio" : "negócios"} · ${num(crm.pedidosMl)} pedidos ML`} color="green" />
+        <CustomKpiCard label="Em negociação" value={brl(crm.emNegociacao)} icon={Handshake}
+          hint={`${num(crm.negociosAbertos)} ${crm.negociosAbertos === 1 ? "negócio aberto" : "negócios abertos"}`} color="amber" />
+        <CustomKpiCard label="Perdidos" value={num(crm.perdidos)} icon={RotateCcw} hint={`De ${num(crm.novos)} leads que entraram`} color="red" />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
-          <CardHeader>
-            <CardTitle className="text-base font-semibold">Funil atual por etapa</CardTitle>
-            <CardDescription>Leads em aberto no CRM hoje, sem os perdidos.</CardDescription>
+          <CardHeader className="flex flex-row items-start justify-between space-y-0">
+            <div>
+              <CardTitle className="text-base font-semibold">Funil por etapa</CardTitle>
+              <CardDescription className="mt-1.5">Quantidade e valor de cada etapa no período.</CardDescription>
+            </div>
+            <span className="rounded-sm border border-foreground/15 px-2 py-1 text-xs font-semibold whitespace-nowrap">
+              {valorCurto(crm.valorFunil)} no funil
+            </span>
           </CardHeader>
           <CardContent className="space-y-1">
-            {crm.funil.map((f) => (
-              <div key={f.name} className="py-2.5">
-                <div className="flex items-center justify-between text-sm mb-1.5">
-                  <span className="font-medium text-foreground">{f.name}</span>
-                  <span className="text-xs font-semibold text-foreground/80">
-                    {num(f.leads)} {f.leads === 1 ? "lead" : "leads"}
-                    {f.valor > 0 && <span className="ml-2 font-normal text-muted-foreground">{brl(f.valor)}</span>}
-                  </span>
+            {crm.funil.map((f) => {
+              const pct = crm.valorFunil > 0 ? (f.valor / crm.valorFunil) * 100 : 0;
+              return (
+                <div key={f.name} className="py-2.5">
+                  <div className="flex items-center justify-between text-sm mb-1.5">
+                    <span className="font-medium text-foreground">
+                      {f.name}
+                      <span className="ml-2 rounded-sm bg-secondary px-1.5 py-0.5 text-[11px] font-semibold text-foreground/70">{num(f.qtd)}</span>
+                    </span>
+                    <span className="text-xs font-semibold text-foreground" title={brl(f.valor)}>
+                      {valorCurto(f.valor)}
+                      <span className="ml-2 font-normal text-muted-foreground">{pct.toFixed(0)}%</span>
+                    </span>
+                  </div>
+                  <div className="h-1.5 w-full bg-secondary rounded-full overflow-hidden">
+                    <div className={`h-full rounded-full transition-all duration-500 ${f.ml ? "bg-amber-300" : "bg-foreground"}`} style={{ width: `${pct}%` }} />
+                  </div>
                 </div>
-                <div className="h-1.5 w-full bg-secondary rounded-full overflow-hidden">
-                  <div className="h-full rounded-full bg-foreground transition-all duration-500" style={{ width: `${(f.leads / maxFunil) * 100}%` }} />
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </CardContent>
         </Card>
 

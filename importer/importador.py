@@ -524,17 +524,26 @@ def run_once(days: int, only: set[str]) -> bool:
 
 def run_loop(days: int, only: set[str]) -> None:
     hour = int(env("RUN_AT_HOUR", "6"))
-    log(f"Modo continuo: roda agora e depois todo dia as {hour:02d}:00 (Brasilia).")
+    # O CRM muda o dia todo (lead novo, valor, etapa) e a copia e leve: roda a cada N minutos.
+    # As fontes do Google/Meta continuam 1x por dia.
+    crm_every = int(env("CRM_INTERVAL_MIN", "15")) * 60
+    log(f"Modo continuo: tudo agora e todo dia as {hour:02d}:00 (Brasilia); "
+        f"CRM a cada {crm_every // 60} min.")
     last_run: date | None = None
+    last_crm = 0.0
     while True:
         now = datetime.now(BRT)
-        if last_run is None or (now.date() != last_run and now.hour >= hour):
-            try:
+        try:
+            if last_run is None or (now.date() != last_run and now.hour >= hour):
+                last_run = now.date()
+                last_crm = time.time()
                 run_once(days, only)
-            except Exception:
-                log("ERRO geral:\n" + traceback.format_exc())
-            last_run = now.date()
-        time.sleep(300)
+            elif "crm" in only and time.time() - last_crm >= crm_every:
+                last_crm = time.time()
+                run_once(days, {"crm"})
+        except Exception:
+            log("ERRO geral:\n" + traceback.format_exc())
+        time.sleep(60)
 
 
 def main() -> None:
