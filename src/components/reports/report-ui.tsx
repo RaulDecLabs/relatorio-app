@@ -89,7 +89,7 @@ export function CustomKpiCard({
           <Icon className="h-4.5 w-4.5 text-primary" strokeWidth={1.75} />
         </div>
         <div className="mt-3 flex items-baseline gap-2">
-          <span className="text-[26px] font-semibold leading-tight text-foreground">{value}</span>
+          <span className="text-[26px] font-medium leading-tight text-foreground">{value}</span>
         </div>
         {hint && (
           <div className="mt-2 flex items-center gap-2 text-[11px] text-muted-foreground">

@@ -27,7 +27,7 @@ export function KpiCard({ label, value, change, icon: Icon, hint }: KpiCardProps
           )}
           {Icon && <Icon className="h-4.5 w-4.5 text-primary" strokeWidth={1.75} />}
         </div>
-        <div className="mt-2 text-[26px] font-semibold leading-tight text-foreground">{value}</div>
+        <div className="mt-2 text-[26px] font-medium leading-tight text-foreground">{value}</div>
         <div className="mt-1 text-xs text-muted-foreground">{label}</div>
         {hint && <div className="mt-2 text-[11px] text-muted-foreground">{hint}</div>}
       </CardContent>
