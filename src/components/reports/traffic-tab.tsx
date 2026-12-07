@@ -22,31 +22,37 @@ interface TrafficTabProps {
 
 export function TrafficTab({ metrics, activeReport }: TrafficTabProps) {
   const data = useMemo(() => {
-    const totalSessions = metrics.reduce((sum, item) => sum + (item.sessions || 0), 0);
-    const totalUsers = metrics.reduce((sum, item) => sum + (item.total_users || 0), 0);
-    const totalPageViews = metrics.reduce((sum, item) => sum + (item.page_views || 0), 0);
-    const totalEvents = metrics.reduce((sum, item) => sum + (item.events || 0), 0);
-    const totalTransactions = metrics.reduce((sum, item) => sum + (item.transactions || 0), 0);
-    const totalActiveUsers = metrics.reduce((sum, item) => sum + (item.active_users || 0), 0);
-    const totalAdRevenue = metrics.reduce((sum, item) => sum + (item.total_ad_revenue || 0), 0);
+    // A tabela do GA4 tem uma linha de TOTAL por dia (page_path vazio) e linhas de DETALHE.
+    // Totais e gráfico usam só as linhas de total; as listas usam só as de detalhe.
+    const totais = metrics.filter((m) => !m.page_path);
+    const detalhes = metrics.filter((m) => !!m.page_path);
+    const base = totais.length ? totais : metrics;
+    const det = detalhes.length ? detalhes : metrics;
+    const totalSessions = base.reduce((sum, item) => sum + (item.sessions || 0), 0);
+    const totalUsers = base.reduce((sum, item) => sum + (item.total_users || 0), 0);
+    const totalPageViews = base.reduce((sum, item) => sum + (item.page_views || 0), 0);
+    const totalEvents = base.reduce((sum, item) => sum + (item.events || 0), 0);
+    const totalTransactions = base.reduce((sum, item) => sum + (item.transactions || 0), 0);
+    const totalActiveUsers = base.reduce((sum, item) => sum + (item.active_users || 0), 0);
+    const totalAdRevenue = base.reduce((sum, item) => sum + (item.total_ad_revenue || 0), 0);
 
     const rawBounceRate = totalSessions > 0
-      ? (metrics.reduce((sum, item) => sum + ((item.bounce_rate || 0) * (item.sessions || 0)), 0) / totalSessions)
+      ? (base.reduce((sum, item) => sum + ((item.bounce_rate || 0) * (item.sessions || 0)), 0) / totalSessions)
       : 0;
     const avgBounceRate = rawBounceRate > 1 ? rawBounceRate : rawBounceRate * 100;
 
     const rawEngagementRate = totalSessions > 0
-      ? (metrics.reduce((sum, item) => sum + ((item.engagement_rate || 0) * (item.sessions || 0)), 0) / totalSessions)
+      ? (base.reduce((sum, item) => sum + ((item.engagement_rate || 0) * (item.sessions || 0)), 0) / totalSessions)
       : 0;
     const avgEngagementRate = rawEngagementRate > 1 ? rawEngagementRate : rawEngagementRate * 100;
     
     const avgDurationSeconds = totalSessions > 0
-      ? metrics.reduce((sum, item) => sum + ((item.average_session_duration || 0) * (item.sessions || 0)), 0) / totalSessions
+      ? base.reduce((sum, item) => sum + ((item.average_session_duration || 0) * (item.sessions || 0)), 0) / totalSessions
       : 0;
 
     // Group by date for the time chart
     const dateMap: { [date: string]: { date: string; sessions: number; pageViews: number; events: number } } = {};
-    metrics.forEach(item => {
+    base.forEach(item => {
       const d = item.metric_date;
       if (!dateMap[d]) {
         dateMap[d] = { date: d, sessions: 0, pageViews: 0, events: 0 };
@@ -59,7 +65,7 @@ export function TrafficTab({ metrics, activeReport }: TrafficTabProps) {
 
     // Group by Page Path
     const pageMap: { [path: string]: { path: string; sessions: number; pageViews: number; events: number } } = {};
-    metrics.forEach(item => {
+    det.forEach(item => {
       const p = item.page_path || "/";
       if (!pageMap[p]) {
         pageMap[p] = { path: p, sessions: 0, pageViews: 0, events: 0 };
@@ -72,7 +78,7 @@ export function TrafficTab({ metrics, activeReport }: TrafficTabProps) {
 
     // Group by Session Source
     const sourceMap: { [source: string]: { source: string; sessions: number; users: number; transactions: number } } = {};
-    metrics.forEach(item => {
+    det.forEach(item => {
       let s = item.session_source || "(not set)";
       if (s === "(not set)") s = "Desconhecido";
       
@@ -87,7 +93,7 @@ export function TrafficTab({ metrics, activeReport }: TrafficTabProps) {
 
     // Group by City
     const cityMap: { [city: string]: { city: string; sessions: number } } = {};
-    metrics.forEach(item => {
+    det.forEach(item => {
       let c = item.city || "(not set)";
       if (c === "(not set)") c = "Desconhecido";
       
@@ -100,7 +106,7 @@ export function TrafficTab({ metrics, activeReport }: TrafficTabProps) {
 
     // Group by Device Category
     const deviceMap: { [device: string]: { name: string; value: number } } = {};
-    metrics.forEach(item => {
+    det.forEach(item => {
       const d = item.device_category || "desktop";
       const name = d.charAt(0).toUpperCase() + d.slice(1);
       if (!deviceMap[name]) {
@@ -112,7 +118,7 @@ export function TrafficTab({ metrics, activeReport }: TrafficTabProps) {
 
     // Group by Browser
     const browserMap: { [browser: string]: { browser: string; sessions: number } } = {};
-    metrics.forEach(item => {
+    det.forEach(item => {
       let b = item.browser || "(not set)";
       if (b === "(not set)") b = "Desconhecido";
       

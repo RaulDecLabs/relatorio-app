@@ -475,8 +475,23 @@ def import_crm(sb: Supabase, cfg: dict) -> int:
     if ped_rows:
         sb.upsert("crm_declabs_ml_pedidos", ped_rows, "report_id,pedido_id")
 
+    # Funis e etapas do workspace (ex.: "Cimento queimado", "Granilite Fuget"), para o relatorio
+    # saber o nome e o tipo (aberta/ganho/perdido) de cada etapa, inclusive dos funis extras.
+    ws = _crm_select_all(base, key, f"workspaces?select=settings&table_suffix=eq.{quote(suffix)}")
+    pipelines = ((ws[0].get("settings") or {}).get("pipelines") if ws else None) or []
+    funis = [{
+        "id": p.get("id"), "nome": p.get("nome"),
+        "etapas": [{"id": s.get("id"), "nome": s.get("label"), "tipo": s.get("tipo")}
+                   for s in (p.get("stages") or [])],
+    } for p in pipelines]
+    r = sb.session.patch(f"{sb.base}/reports_config", params={"id": f"eq.{cfg['id']}"},
+                         json={"crm_pipelines": funis}, headers={"Prefer": "return=minimal"},
+                         timeout=HTTP_TIMEOUT)
+    if r.status_code >= 300:
+        raise RuntimeError(f"Supabase update reports_config.crm_pipelines: {r.status_code} {r.text[:300]}")
+
     log(f"   CRM DecLabs ({suffix}): {len(lead_rows)} leads ({len(sobrando)} removidos), "
-        f"{len(ped_rows)} pedidos do Mercado Livre")
+        f"{len(ped_rows)} pedidos do Mercado Livre, {len(funis)} funis")
     return len(lead_rows) + len(ped_rows)
 
 

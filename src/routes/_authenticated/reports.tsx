@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { Textarea } from "@/components/ui/textarea";
 import { 
   Dialog, DialogContent, DialogHeader, DialogTitle, 
   DialogTrigger, DialogDescription, DialogFooter 
@@ -36,6 +37,28 @@ export const Route = createFileRoute("/_authenticated/reports")({
   component: ReportsPage,
 });
 
+/**
+ * Lê todas as linhas do período (o Supabase devolve no máximo 1000 por consulta; o GA4 e o
+ * Search Console passam disso em poucos dias e os totais ficavam cortados).
+ */
+async function lerTodasLinhas(tabela: string | null | undefined, inicio: string, fim: string): Promise<{ data: any[]; error: any }> {
+  const out: any[] = [];
+  const pagina = 1000;
+  for (let de = 0; ; de += pagina) {
+    const { data, error } = await supabase
+      .from(tabela as any)
+      .select("*")
+      .gte("metric_date", inicio)
+      .lte("metric_date", fim)
+      .order("metric_date", { ascending: true })
+      .order("id", { ascending: true })
+      .range(de, de + pagina - 1);
+    if (error) return { data: out, error };
+    out.push(...(data || []));
+    if (!data || data.length < pagina) return { data: out, error: null };
+  }
+}
+
 function ReportsPage() {
   const { user } = useAuth();
   const { isClient } = useRoles();
@@ -55,6 +78,7 @@ function ReportsPage() {
   const [metaAdsId, setMetaAdsId] = useState("");
   const [gscUrl, setGscUrl] = useState("");
   const [nectarApiToken, setNectarApiToken] = useState("");
+  const [perfilNegocio, setPerfilNegocio] = useState("");
   const [googleSheetsUrl, setGoogleSheetsUrl] = useState("");
 
   const [dateRange, setDateRange] = useState<string>("7");
@@ -164,6 +188,7 @@ function ReportsPage() {
       setMetaAdsId(activeReport.meta_ads_id || "");
       setGscUrl(activeReport.gsc_url || "");
       setNectarApiToken(activeReport.nectar_api_token || "");
+      setPerfilNegocio((activeReport as any).perfil_negocio || "");
       // Carregar link da planilha associada se houver
       supabase
         .from("reports_sheets_config")
@@ -177,16 +202,17 @@ function ReportsPage() {
   }, [activeReport, isSettingsOpen]);
 
   const updateSettingsMutation = useMutation({
-    mutationFn: async ({ id, ga4PropertyId, googleAdsId, metaAdsId, gscUrl, nectarApiToken, googleSheetsUrl }: { id: string; ga4PropertyId: string; googleAdsId: string; metaAdsId: string; gscUrl: string; nectarApiToken: string; googleSheetsUrl: string }) => {
+    mutationFn: async ({ id, ga4PropertyId, googleAdsId, metaAdsId, gscUrl, nectarApiToken, googleSheetsUrl, perfilNegocio }: { id: string; ga4PropertyId: string; googleAdsId: string; metaAdsId: string; gscUrl: string; nectarApiToken: string; googleSheetsUrl: string; perfilNegocio: string }) => {
       const { data, error } = await supabase
         .from("reports_config")
-        .update({ 
+        .update({
           ga4_property_id: ga4PropertyId || null,
           google_ads_id: googleAdsId || null,
           meta_ads_id: metaAdsId || null,
           gsc_url: gscUrl || null,
           nectar_api_token: nectarApiToken || null,
-        })
+          perfil_negocio: perfilNegocio || null,
+        } as any)
         .eq("id", id)
         .select()
         .single();
@@ -231,6 +257,7 @@ function ReportsPage() {
       gscUrl: gscUrl.trim(),
       nectarApiToken: nectarApiToken.trim(),
       googleSheetsUrl: googleSheetsUrl.trim(),
+      perfilNegocio: perfilNegocio.trim(),
     });
   };
 
@@ -239,12 +266,7 @@ function ReportsPage() {
     queryKey: ["ga-metrics", activeReport?.table_name, startDateStr, endDateStr],
     enabled: !!activeReport?.table_name,
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from(activeReport.table_name as any)
-        .select("*")
-        .gte("metric_date", startDateStr)
-        .lte("metric_date", endDateStr)
-        .order("metric_date", { ascending: true });
+      const { data, error } = await lerTodasLinhas(activeReport.table_name, startDateStr, endDateStr);
 
       if (error) {
         toast.error(`Erro ao carregar dados da tabela ${activeReport.table_name}: ` + error.message);
@@ -270,12 +292,7 @@ function ReportsPage() {
     queryKey: ["google-ads-metrics", activeReport?.ads_table_name, startDateStr, endDateStr],
     enabled: !!activeReport?.ads_table_name,
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from(activeReport.ads_table_name as any)
-        .select("*")
-        .gte("metric_date", startDateStr)
-        .lte("metric_date", endDateStr)
-        .order("metric_date", { ascending: true });
+      const { data, error } = await lerTodasLinhas(activeReport.ads_table_name, startDateStr, endDateStr);
 
       if (error) {
         toast.error(`Erro ao carregar dados do Google Ads da tabela ${activeReport.ads_table_name}: ` + error.message);
@@ -290,12 +307,7 @@ function ReportsPage() {
     queryKey: ["facebook-ads-metrics", activeReport?.fb_ads_table_name, startDateStr, endDateStr],
     enabled: !!activeReport?.fb_ads_table_name,
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from(activeReport.fb_ads_table_name as any)
-        .select("*")
-        .gte("metric_date", startDateStr)
-        .lte("metric_date", endDateStr)
-        .order("metric_date", { ascending: true });
+      const { data, error } = await lerTodasLinhas(activeReport.fb_ads_table_name, startDateStr, endDateStr);
 
       if (error) {
         toast.error(`Erro ao carregar dados do Facebook Ads da tabela ${activeReport.fb_ads_table_name}: ` + error.message);
@@ -310,12 +322,7 @@ function ReportsPage() {
     queryKey: ["google-search-console-metrics", activeReport?.gsc_table_name, startDateStr, endDateStr],
     enabled: !!activeReport?.gsc_table_name,
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from(activeReport.gsc_table_name as any)
-        .select("*")
-        .gte("metric_date", startDateStr)
-        .lte("metric_date", endDateStr)
-        .order("metric_date", { ascending: true });
+      const { data, error } = await lerTodasLinhas(activeReport.gsc_table_name, startDateStr, endDateStr);
 
       if (error) {
         toast.error(`Erro ao carregar dados do Google Search Console da tabela ${activeReport.gsc_table_name}: ` + error.message);
@@ -609,6 +616,19 @@ function ReportsPage() {
                               className="h-9 text-sm font-mono"
                             />
                           </div>
+                        </div>
+
+                        <div className="grid gap-1.5 pt-2 border-t border-border/60">
+                          <Label htmlFor="perfilNegocio" className="text-xs font-semibold">Perfil do negócio (usado pelo Parecer Executivo)</Label>
+                          <Textarea
+                            id="perfilNegocio"
+                            rows={6}
+                            placeholder="O que a empresa vende, como vende (site, WhatsApp, loja, marketplace), o que conta como lead, o que conta como venda e o objetivo da mídia."
+                            value={perfilNegocio}
+                            onChange={(e) => setPerfilNegocio(e.target.value)}
+                            className="text-xs leading-relaxed"
+                          />
+                          <p className="text-[10px] text-muted-foreground">A IA usa este texto para entender o cliente. Quanto mais preciso, melhor o parecer.</p>
                         </div>
 
                         <div className="grid gap-1.5 pt-2 border-t border-border/60">

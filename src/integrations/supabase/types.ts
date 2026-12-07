@@ -375,6 +375,8 @@ export type Database = {
           rd_refresh_token: string | null
           nectar_api_token: string | null
           crm_workspace_suffix: string | null
+          crm_pipelines: Json | null
+          perfil_negocio: string | null
           id: string
           name: string
           table_name: string
@@ -397,6 +399,8 @@ export type Database = {
           rd_refresh_token?: string | null
           nectar_api_token?: string | null
           crm_workspace_suffix?: string | null
+          crm_pipelines?: Json | null
+          perfil_negocio?: string | null
           id?: string
           name: string
           table_name: string
@@ -419,6 +423,8 @@ export type Database = {
           rd_refresh_token?: string | null
           nectar_api_token?: string | null
           crm_workspace_suffix?: string | null
+          crm_pipelines?: Json | null
+          perfil_negocio?: string | null
           id?: string
           name?: string
           table_name?: string
