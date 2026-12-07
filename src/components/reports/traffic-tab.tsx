@@ -196,21 +196,21 @@ export function TrafficTab({ metrics, activeReport }: TrafficTabProps) {
               <AreaChart data={data.chartData} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
                 <defs>
                   <linearGradient id="colorSessions" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#141414" stopOpacity={0.08} />
-                    <stop offset="95%" stopColor="#141414" stopOpacity={0.08} />
+                    <stop offset="5%" stopColor="#0b5cff" stopOpacity={0.08} />
+                    <stop offset="95%" stopColor="#0b5cff" stopOpacity={0.08} />
                   </linearGradient>
                   <linearGradient id="colorPageViews" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#a8c935" stopOpacity={0.35} />
-                    <stop offset="95%" stopColor="#a8c935" stopOpacity={0.0} />
+                    <stop offset="5%" stopColor="#2fc56d" stopOpacity={0.35} />
+                    <stop offset="95%" stopColor="#2fc56d" stopOpacity={0.0} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#dcdcd7" strokeOpacity={0.5} />
-                <XAxis dataKey="date" stroke="#a3a39d" fontSize={11} tickLine={false} axisLine={false} dy={8} tickFormatter={(val) => { const [, m, d] = val.split('-'); return `${d}/${m}`; }} />
-                <YAxis stroke="#a3a39d" fontSize={11} tickLine={false} axisLine={false} dx={-8} />
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e9eef7" strokeOpacity={0.5} />
+                <XAxis dataKey="date" stroke="#a3aed0" fontSize={11} tickLine={false} axisLine={false} dy={8} tickFormatter={(val) => { const [, m, d] = val.split('-'); return `${d}/${m}`; }} />
+                <YAxis stroke="#a3aed0" fontSize={11} tickLine={false} axisLine={false} dx={-8} />
                 <Tooltip content={<CustomChartTooltip />} />
                 <Legend verticalAlign="top" height={36} iconType="circle" />
-                <Area type="monotone" dataKey="sessions" stroke="#141414" strokeWidth={2.5} name="Sessões" fillOpacity={1} fill="url(#colorSessions)" />
-                <Area type="monotone" dataKey="pageViews" stroke="#a8c935" strokeWidth={2.5} name="Visualizações" fillOpacity={1} fill="url(#colorPageViews)" />
+                <Area type="monotone" dataKey="sessions" stroke="#0b5cff" strokeWidth={3} strokeDasharray="0.1 6" strokeLinecap="round" activeDot={{ r: 5, fill: "#0b5cff", stroke: "#fff", strokeWidth: 2 }} name="Sessões" fillOpacity={1} fill="url(#colorSessions)" />
+                <Area type="monotone" dataKey="pageViews" stroke="#2fc56d" strokeWidth={2.5} name="Visualizações" fillOpacity={1} fill="url(#colorPageViews)" />
               </AreaChart>
             </ResponsiveContainer>
           </div>
@@ -332,18 +332,18 @@ export function TrafficTab({ metrics, activeReport }: TrafficTabProps) {
                   >
                     {data.deviceData.map((entry, index) => {
                       const colors = {
-                        Desktop: "#141414",
-                        Mobile: "#a8c935",
-                        Tablet: "#d8c234",
-                        Smarttv: "#8a8a84",
-                        Other: "#a3a39d"
+                        Desktop: "#0b5cff",
+                        Mobile: "#2fc56d",
+                        Tablet: "#ffb020",
+                        Smarttv: "#8fb4ff",
+                        Other: "#a3aed0"
                       };
                       const color = colors[entry.name as keyof typeof colors] || colors.Other;
                       return <Cell key={`cell-${index}`} fill={color} />;
                     })}
                   </Pie>
                   <Tooltip 
-                    contentStyle={{ background: '#fff', border: '1px solid #dcdcd7', borderRadius: '8px', fontSize: '12px' }}
+                    contentStyle={{ background: '#fff', border: '1px solid #e9eef7', borderRadius: '8px', fontSize: '12px' }}
                     formatter={(value: any) => [`${value.toLocaleString("pt-BR")} sessões`]}
                   />
                 </PieChart>

@@ -90,9 +90,9 @@ export function OverviewTab({
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={mergedChartData} margin={{ top: 5, right: 20, bottom: 5, left: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.1)" vertical={false} />
-                <XAxis dataKey="date" stroke="#888888" fontSize={12} tickLine={false} axisLine={false} />
+                <XAxis dataKey="date" stroke="#a3aed0" fontSize={12} tickLine={false} axisLine={false} />
                 <YAxis 
-                  stroke="#888888" 
+                  stroke="#a3aed0" 
                   fontSize={12} 
                   tickLine={false} 
                   axisLine={false} 
@@ -106,9 +106,9 @@ export function OverviewTab({
                 <Line 
                   type="monotone" 
                   dataKey="totalCost" 
-                  stroke="#b42318" 
+                  stroke="#ee5d50" 
                   strokeWidth={3}
-                  dot={{ r: 4, fill: "#b42318", strokeWidth: 2, stroke: "#fff" }}
+                  dot={{ r: 4, fill: "#ee5d50", strokeWidth: 2, stroke: "#fff" }}
                   activeDot={{ r: 6, strokeWidth: 0 }}
                 />
               </LineChart>
@@ -126,14 +126,14 @@ export function OverviewTab({
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={channelData} layout="vertical" margin={{ top: 5, right: 30, left: 40, bottom: 5 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.1)" horizontal={true} vertical={false} />
-                <XAxis type="number" stroke="#888888" fontSize={12} tickLine={false} axisLine={false} tickFormatter={(val) => `R$ ${val}`}/>
-                <YAxis dataKey="name" type="category" stroke="#888888" fontSize={12} tickLine={false} axisLine={false} width={130} />
+                <XAxis type="number" stroke="#a3aed0" fontSize={12} tickLine={false} axisLine={false} tickFormatter={(val) => `R$ ${val}`}/>
+                <YAxis dataKey="name" type="category" stroke="#a3aed0" fontSize={12} tickLine={false} axisLine={false} width={130} />
                 <RechartsTooltip 
                   cursor={{fill: 'rgba(255,255,255,0.05)'}}
                   contentStyle={{ backgroundColor: 'rgba(15, 23, 42, 0.9)', borderRadius: '8px', border: 'none', color: '#fff' }}
                   formatter={(value: number) => [formatCurrency(value), 'Investimento']}
                 />
-                <Bar dataKey="investimento" fill="#262624" radius={[0, 4, 4, 0]} barSize={40} />
+                <Bar dataKey="investimento" fill="#1b2559" radius={[0, 4, 4, 0]} barSize={40} />
               </BarChart>
             </ResponsiveContainer>
           </div>

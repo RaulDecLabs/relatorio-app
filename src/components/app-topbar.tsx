@@ -19,6 +19,16 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 export function AppTopbar({ title }: { title?: string }) {
+  return (
+    <header className="sticky top-0 z-10 flex h-14 items-center gap-3 bg-background/85 px-6 backdrop-blur lg:px-10">
+      <SidebarTrigger className="text-muted-foreground hover:text-primary" />
+      {title && <h1 className="text-sm font-semibold text-foreground">{title}</h1>}
+    </header>
+  );
+}
+
+/** Cartão do usuário no rodapé do menu lateral: avatar, e-mail, perfil, trocar senha e sair. */
+export function UserPanel({ collapsed }: { collapsed?: boolean }) {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { isAdmin, isAgency } = useRoles();
@@ -59,19 +69,30 @@ export function AppTopbar({ title }: { title?: string }) {
     }
   };
 
-  return (
-    <header className="sticky top-0 z-10 flex h-14 items-center gap-3 border-b border-foreground/10 bg-background/90 px-6 backdrop-blur">
-      <SidebarTrigger />
-      {title && <h1 className="label-caps text-foreground">{title}</h1>}
-      <div className="ml-auto flex items-center gap-2 sm:gap-3">
-        <div className="hidden text-right text-xs sm:block">
-          <div className="font-semibold">{user?.email}</div>
-          <div className="label-caps">{roleLabel}</div>
-        </div>
+  const email = user?.email ?? "";
+  const nome = email.split("@")[0].replace(/[._-]+/g, " ");
+  const iniciais = (nome.split(" ").filter(Boolean).slice(0, 2).map((p) => p[0]).join("") || "U").toUpperCase();
 
+  return (
+    <div className={collapsed ? "flex flex-col items-center gap-2 border-t border-sidebar-border py-4" : "border-t border-sidebar-border px-4 pb-6 pt-7 text-center"}>
+      <div className={`mx-auto grid place-items-center rounded-full border-2 border-dashed border-primary/60 p-0.5 ${collapsed ? "h-8 w-8" : "h-16 w-16 p-1"}`}>
+        <div className={`grid h-full w-full place-items-center rounded-full bg-primary font-bold text-primary-foreground ${collapsed ? "text-[10px]" : "text-sm"}`}>
+          {iniciais}
+        </div>
+      </div>
+      {!collapsed && (
+        <>
+          <div className="mt-3 truncate text-[13px] font-bold capitalize text-foreground" title={email}>{nome}</div>
+          <div className="truncate text-[11px] text-muted-foreground">{email}</div>
+          <span className="mt-1.5 inline-flex rounded-sm bg-highlight px-2 py-0.5 text-[9px] font-bold uppercase tracking-[0.06em] text-highlight-foreground">
+            {roleLabel}
+          </span>
+        </>
+      )}
+      <div className={collapsed ? "flex flex-col items-center gap-1" : "mt-3 flex items-center justify-center gap-1"}>
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
-            <Button variant="ghost" size="icon" title="Alterar Minha Senha" aria-label="Alterar Minha Senha">
+            <Button variant="ghost" size="icon" className="h-8 w-8" title="Alterar Minha Senha" aria-label="Alterar Minha Senha">
               <KeyRound className="h-4 w-4 text-muted-foreground hover:text-primary transition-colors" />
             </Button>
           </DialogTrigger>
@@ -126,10 +147,10 @@ export function AppTopbar({ title }: { title?: string }) {
           </DialogContent>
         </Dialog>
 
-        <Button variant="ghost" size="icon" onClick={handleSignOut} title="Sair do Sistema" aria-label="Sair">
+        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handleSignOut} title="Sair do Sistema" aria-label="Sair">
           <LogOut className="h-4 w-4 text-muted-foreground hover:text-destructive transition-colors" />
         </Button>
       </div>
-    </header>
+    </div>
   );
 }

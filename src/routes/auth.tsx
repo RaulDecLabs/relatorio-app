@@ -98,7 +98,7 @@ function AuthPage() {
       <div className="flex items-center justify-center bg-background p-6">
         <Card className="w-full max-w-md">
           <CardContent className="p-8">
-            <div className="mb-6 border-b border-foreground pb-4">
+            <div className="mb-6 pb-2">
               <h1 className="text-[28px] font-semibold">Bem-vindo</h1>
               <p className="mt-1 text-sm text-muted-foreground">
                 Entre com sua conta para acessar o painel.

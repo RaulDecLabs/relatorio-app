@@ -832,13 +832,13 @@ function ReportsPage() {
       {activeReport ? (
         <div className="space-y-6">
           {/* Tabs Selector */}
-          <div className="flex border-b border-foreground/15 mb-6 gap-2 overflow-x-auto overflow-y-hidden">
+          <div className="flex border-b border-border mb-6 gap-2 overflow-x-auto overflow-y-hidden">
             <Button
               variant="ghost"
               className={cn(
                 "px-4 py-2 text-sm font-semibold rounded-none border-b-2 transition-all whitespace-nowrap hover:bg-transparent",
                 activeTab === "traffic" 
-                  ? "border-foreground text-foreground"
+                  ? "border-primary text-primary"
                   : "border-transparent text-muted-foreground hover:text-foreground"
               )}
               onClick={() => setActiveTab("traffic")}
@@ -850,7 +850,7 @@ function ReportsPage() {
               className={cn(
                 "px-4 py-2 text-sm font-semibold rounded-none border-b-2 transition-all whitespace-nowrap hover:bg-transparent",
                 activeTab === "ads" 
-                  ? "border-foreground text-foreground"
+                  ? "border-primary text-primary"
                   : "border-transparent text-muted-foreground hover:text-foreground"
               )}
               onClick={() => setActiveTab("ads")}
@@ -862,7 +862,7 @@ function ReportsPage() {
               className={cn(
                 "px-4 py-2 text-sm font-semibold rounded-none border-b-2 transition-all whitespace-nowrap hover:bg-transparent",
                 activeTab === "fb_ads" 
-                  ? "border-foreground text-foreground"
+                  ? "border-primary text-primary"
                   : "border-transparent text-muted-foreground hover:text-foreground"
               )}
               onClick={() => setActiveTab("fb_ads")}
@@ -874,7 +874,7 @@ function ReportsPage() {
               className={cn(
                 "px-4 py-2 text-sm font-semibold rounded-none border-b-2 transition-all whitespace-nowrap hover:bg-transparent",
                 activeTab === "gsc" 
-                  ? "border-foreground text-foreground"
+                  ? "border-primary text-primary"
                   : "border-transparent text-muted-foreground hover:text-foreground"
               )}
               onClick={() => setActiveTab("gsc")}
@@ -886,7 +886,7 @@ function ReportsPage() {
               className={cn(
                 "px-4 py-2 text-sm font-semibold rounded-none border-b-2 transition-all whitespace-nowrap hover:bg-transparent",
                 activeTab === "nectar" 
-                  ? "border-foreground text-foreground"
+                  ? "border-primary text-primary"
                   : "border-transparent text-muted-foreground hover:text-foreground"
               )}
               onClick={() => setActiveTab("nectar")}
@@ -898,7 +898,7 @@ function ReportsPage() {
               className={cn(
                 "px-4 py-2 text-sm font-semibold rounded-none border-b-2 transition-all whitespace-nowrap hover:bg-transparent",
                 activeTab === "sheets" 
-                  ? "border-foreground text-foreground"
+                  ? "border-primary text-primary"
                   : "border-transparent text-muted-foreground hover:text-foreground"
               )}
               onClick={() => setActiveTab("sheets")}

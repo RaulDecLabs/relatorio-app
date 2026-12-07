@@ -41,13 +41,13 @@ export function SectionTitle({
   // continua aceita para não exigir mudança nas telas que a passam.
   void color;
   return (
-    <div className="flex items-center gap-3 mb-5 mt-12 border-b border-foreground pb-3">
-      <div className="flex h-9 w-9 items-center justify-center rounded-sm bg-primary text-primary-foreground">
-        <Icon className="h-4 w-4" />
+    <div className="flex items-center gap-3 mb-5 mt-12">
+      <div className="flex h-10 w-10 items-center justify-center rounded-md bg-primary text-primary-foreground shadow-[0_6px_16px_rgb(11_92_255/0.3)]">
+        <Icon className="h-4.5 w-4.5" strokeWidth={1.75} />
       </div>
       <div>
-        <h2 className="text-lg font-semibold text-foreground">{title}</h2>
-        <p className="text-[13px] text-muted-foreground">{description}</p>
+        <h2 className="text-base font-bold text-foreground">{title}</h2>
+        <p className="text-xs text-muted-foreground">{description}</p>
       </div>
     </div>
   );
@@ -69,29 +69,30 @@ export function CustomKpiCard({
   // Tiles neutros como no restante do sistema: só o marcador do hint carrega
   // a cor (lima/amarelo/vermelho) para manter a leitura de status.
   const dotMap = {
-    blue: "bg-foreground",
-    green: "bg-highlight",
-    amber: "bg-amber-300",
+    blue: "bg-primary",
+    green: "bg-success",
+    amber: "bg-amber-400",
     red: "bg-destructive",
-    indigo: "bg-foreground",
-    purple: "bg-foreground/60",
-    cyan: "bg-foreground/40",
-    pink: "bg-foreground/60",
+    indigo: "bg-indigo-500",
+    purple: "bg-purple-500",
+    cyan: "bg-cyan-500",
+    pink: "bg-pink-500",
   };
   const dot = dotMap[color] || dotMap.blue;
 
   return (
-    <Card className="transition-colors hover:border-foreground/20">
-      <CardContent className="p-5">
+    <Card className="group relative overflow-hidden transition-shadow hover:shadow-md">
+      <div className="absolute inset-x-0 top-0 h-0.5 bg-primary opacity-0 transition-opacity group-hover:opacity-100" />
+      <CardContent className="p-6">
         <div className="flex items-center justify-between">
-          <span className="label-caps">{label}</span>
-          <Icon className="h-5 w-5 text-foreground" strokeWidth={1.75} />
+          <span className="text-xs text-muted-foreground">{label}</span>
+          <Icon className="h-4.5 w-4.5 text-primary" strokeWidth={1.75} />
         </div>
-        <div className="mt-4 flex items-baseline gap-2">
-          <span className="text-2xl font-bold text-foreground">{value}</span>
+        <div className="mt-3 flex items-baseline gap-2">
+          <span className="text-[26px] font-semibold leading-tight text-foreground">{value}</span>
         </div>
         {hint && (
-          <div className="mt-3 flex items-center gap-2 label-caps">
+          <div className="mt-2 flex items-center gap-2 text-[11px] text-muted-foreground">
             <div className={cn("h-1.5 w-1.5 rounded-full", dot)} />
             <span>{hint}</span>
           </div>
@@ -115,11 +116,11 @@ export function ProgressBreakdownRow({
   const pct = total > 0 ? (sessions / total) * 100 : 0;
   
   const colorMap = {
-    blue: "bg-foreground",
-    green: "bg-emerald-400",
+    blue: "bg-primary",
+    green: "bg-success",
     amber: "bg-amber-400",
-    indigo: "bg-foreground/70",
-    purple: "bg-foreground/50"
+    indigo: "bg-blue-300",
+    purple: "bg-purple-500"
   };
 
   return (
@@ -143,8 +144,8 @@ export function ProgressBreakdownRow({
 export const CustomChartTooltip = ({ active, payload, label }: any) => {
   if (active && payload && payload.length) {
     return (
-      <div className="bg-popover border border-foreground/80 p-3 rounded-sm text-xs space-y-1.5 min-w-36">
-        <p className="label-caps text-foreground mb-1 border-b pb-1 border-foreground/15">{label}</p>
+      <div className="bg-popover border border-border shadow-lg p-3 rounded-md text-xs space-y-1.5 min-w-36">
+        <p className="label-caps text-foreground mb-1 border-b pb-1 border-border">{label}</p>
         {payload.map((entry: any, i: number) => (
           <div key={i} className="flex items-center justify-between gap-4">
             <span className="flex items-center gap-1.5 text-muted-foreground font-medium flex-row">

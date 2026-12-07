@@ -319,12 +319,12 @@ export function CrmDeclabsTab({ activeReport, startDateStr, endDateStr: fimRelat
                 <div className="h-72 w-full pt-2">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={ml.chart} margin={{ top: 10, right: 20, left: 0, bottom: 0 }}>
-                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#dcdcd7" strokeOpacity={0.5} />
-                      <XAxis dataKey="date" stroke="#a3a39d" fontSize={11} tickLine={false} axisLine={false} dy={8}
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e9eef7" strokeOpacity={0.5} />
+                      <XAxis dataKey="date" stroke="#a3aed0" fontSize={11} tickLine={false} axisLine={false} dy={8}
                         tickFormatter={(v) => { const [, m, d] = String(v).split("-"); return `${d}/${m}`; }} />
-                      <YAxis stroke="#a3a39d" fontSize={11} tickLine={false} axisLine={false} dx={-8} />
-                      <Tooltip content={<CustomChartTooltip />} cursor={{ fill: "#141414", fillOpacity: 0.04 }} />
-                      <Bar dataKey="faturamento" name="Faturamento (R$)" fill="#141414" stroke="#141414" radius={[2, 2, 0, 0]} maxBarSize={36} />
+                      <YAxis stroke="#a3aed0" fontSize={11} tickLine={false} axisLine={false} dx={-8} />
+                      <Tooltip content={<CustomChartTooltip />} cursor={{ fill: "#0b5cff", fillOpacity: 0.04 }} />
+                      <Bar dataKey="faturamento" name="Faturamento (R$)" fill="#0b5cff" stroke="#0b5cff" radius={[2, 2, 0, 0]} maxBarSize={36} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>

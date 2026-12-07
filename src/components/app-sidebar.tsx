@@ -6,10 +6,12 @@ import {
   UserCog,
   TrendingUp,
   ListChecks,
+  Bell,
 } from "lucide-react";
 import {
   Sidebar,
   SidebarContent,
+  SidebarFooter,
   SidebarGroup,
   SidebarGroupContent,
   SidebarGroupLabel,
@@ -20,6 +22,7 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { useRoles } from "@/hooks/use-role";
+import { UserPanel } from "./app-topbar";
 
 // Dashboard, Clientes, Integrações, Automações e Custos saíram do menu:
 // dependem de tabelas/dados que não existem em produção ou são só placeholder.
@@ -49,10 +52,10 @@ export function AppSidebar() {
       <SidebarMenuButton
         asChild
         isActive={isActive(item.url)}
-        className="h-8 text-[13px] text-sidebar-foreground data-[active=true]:font-semibold"
+        className="h-10 text-[12.5px] font-medium text-sidebar-foreground hover:bg-transparent hover:text-foreground data-[active=true]:bg-transparent data-[active=true]:font-semibold data-[active=true]:text-foreground [&[data-active=true]>svg]:text-primary"
       >
-        <Link to={item.url} className="flex items-center gap-3">
-          <item.icon className="h-4 w-4 shrink-0" />
+        <Link to={item.url} className="flex items-center gap-4">
+          <item.icon className="h-4 w-4 shrink-0" strokeWidth={1.75} />
           {!collapsed && <span>{item.title}</span>}
         </Link>
       </SidebarMenuButton>
@@ -60,37 +63,45 @@ export function AppSidebar() {
   );
 
   return (
-    <Sidebar collapsible="icon">
+    <Sidebar collapsible="icon" className="border-r border-sidebar-border">
       <SidebarHeader>
-        <div className="flex items-center gap-2.5 px-2 pt-4 pb-3">
-          <div className="grid h-8 w-8 shrink-0 place-items-center rounded-sm bg-primary text-primary-foreground">
-            <TrendingUp className="h-4 w-4" />
+        <div className="flex items-center justify-between px-3 pt-7 pb-8">
+          <div className="flex items-center gap-2.5">
+            <div className="grid h-9 w-9 shrink-0 place-items-center rounded-md bg-primary text-primary-foreground shadow-[0_6px_16px_rgb(11_92_255/0.35)]">
+              <TrendingUp className="h-4.5 w-4.5" strokeWidth={2.25} />
+            </div>
+            {!collapsed && <div className="text-[15px] font-extrabold text-foreground">InsightOS</div>}
           </div>
           {!collapsed && (
-            <div className="leading-tight">
-              <div className="text-[15px] font-bold text-foreground">InsightOS</div>
-              <div className="label-caps mt-0.5">Marketing Intelligence</div>
+            <div className="relative text-primary">
+              <Bell className="h-4.5 w-4.5" strokeWidth={1.75} />
+              <span className="absolute -right-0.5 -top-0.5 h-1.5 w-1.5 rounded-full bg-primary" />
             </div>
           )}
         </div>
       </SidebarHeader>
-      <SidebarContent className="px-1">
-        <SidebarGroup className="border-t border-foreground/15 pt-3">
-          {!collapsed && <SidebarGroupLabel className="label-caps">{isStaff || isAdmin ? "Principal" : "Menu do Cliente"}</SidebarGroupLabel>}
+      <SidebarContent className="px-3">
+        <SidebarGroup>
+          {!collapsed && (isStaff || isAdmin) && (
+            <SidebarGroupLabel className="label-caps">Principal</SidebarGroupLabel>
+          )}
           <SidebarGroupContent>
-            <SidebarMenu>{mainItems.map(renderItem)}</SidebarMenu>
+            <SidebarMenu className="gap-1">{mainItems.map(renderItem)}</SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
 
         {isAdmin && (
-          <SidebarGroup className="border-t border-foreground/15 pt-3">
+          <SidebarGroup className="mt-2">
             {!collapsed && <SidebarGroupLabel className="label-caps">Administração</SidebarGroupLabel>}
             <SidebarGroupContent>
-              <SidebarMenu>{adminItems.map(renderItem)}</SidebarMenu>
+              <SidebarMenu className="gap-1">{adminItems.map(renderItem)}</SidebarMenu>
             </SidebarGroupContent>
           </SidebarGroup>
         )}
       </SidebarContent>
+      <SidebarFooter className="p-0">
+        <UserPanel collapsed={collapsed} />
+      </SidebarFooter>
     </Sidebar>
   );
 }
