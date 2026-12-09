@@ -6,14 +6,15 @@
  * com o parecer, e a tela mostra exatamente os números que a IA leu.
  *
  * Cuidados com as fontes:
- *  - GA4: a tabela tem uma linha de TOTAL por dia (page_path vazio) e linhas de DETALHE
- *    (página x origem x cidade x dispositivo). Totais vêm só das linhas de total; as linhas de
- *    detalhe servem apenas para proporções (uma sessão aparece em várias páginas).
+ *  - GA4: uma linha de TOTAL por dia + quebras por origem/cidade/dispositivo/página
+ *    (src/lib/ga4/linhas.ts). Usuários do período vêm do GA4 ao vivo: não se somam dias.
  *  - O Supabase devolve no máximo 1000 linhas por consulta: tudo aqui é paginado.
  *  - CRM DecLabs: cada linha de produto tem um funil com etapas próprias (ex.: funil_xxx__3);
  *    o nome e o tipo (aberta/ganho/perdido) vêm de reports_config.crm_pipelines.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { separarGa4, type Ga4Separado } from "../ga4/linhas";
+import { usuariosDoPeriodo, type UsuariosPeriodo } from "../ga4/ao-vivo";
 
 export const DOSSIE_VERSAO = 2;
 
@@ -108,8 +109,9 @@ export interface ReportCfg {
 interface Bruto {
   ads: any[];
   meta: any[];
-  ga4Totais: any[];
-  ga4Detalhes: any[];
+  ga4: Ga4Separado;
+  /** Usuários únicos do período direto do GA4 (null se indisponível). */
+  unicos: UsuariosPeriodo | null;
   gsc: any[];
   leads: any[];
   pedidos: any[];
@@ -122,7 +124,7 @@ async function lerFontes(sb: SupabaseClient, cfg: ReportCfg, ini: string, fim: s
   const porData = (q: any) => q.gte("metric_date", ini).lte("metric_date", fim);
   const vazio = Promise.resolve([] as any[]);
 
-  const [ads, meta, ga4Totais, ga4Detalhes, gsc] = await Promise.all([
+  const [ads, meta, ga4Linhas, gsc, unicos] = await Promise.all([
     cfg.ads_table_name
       ? lerTudo(sb, cfg.ads_table_name, "id,metric_date,campaign_name,impressions,clicks,cost,conversions,conversions_value", porData)
       : vazio,
@@ -130,16 +132,14 @@ async function lerFontes(sb: SupabaseClient, cfg: ReportCfg, ini: string, fim: s
       ? lerTudo(sb, cfg.fb_ads_table_name, "id,metric_date,campaign_name,impressions,clicks,spend,conversions,conversions_value", porData)
       : vazio,
     cfg.table_name
-      ? lerTudo(sb, cfg.table_name, "id,metric_date,sessions,total_users,page_views,engaged_sessions,engagement_rate,average_session_duration",
-          (q) => porData(q).eq("page_path", ""))
-      : vazio,
-    cfg.table_name && comDetalhes
-      ? lerTudo(sb, cfg.table_name, "id,page_path,session_source,session_medium,city,device_category,sessions,page_views",
-          (q) => porData(q).neq("page_path", ""))
+      ? lerTudo(sb, cfg.table_name,
+          "id,metric_date,scope,page_path,session_source,session_medium,city,device_category,browser,sessions,total_users,page_views,engaged_sessions,engagement_rate,average_session_duration",
+          (q) => (comDetalhes ? porData(q) : porData(q).eq("page_path", "")))
       : vazio,
     cfg.gsc_table_name
       ? lerTudo(sb, cfg.gsc_table_name, comDetalhes ? "id,metric_date,query,page,clicks,impressions,position" : "id,metric_date,clicks,impressions,position", porData)
       : vazio,
+    cfg.table_name ? usuariosDoPeriodo(cfg.ga4_property_id, ini, fim) : Promise.resolve(null),
   ]);
 
   // CRM: o filtro de data é feito no dia de Brasília, então busca com folga de 1 dia.
@@ -170,7 +170,9 @@ async function lerFontes(sb: SupabaseClient, cfg: ReportCfg, ini: string, fim: s
     nectar = [...mapa.values()];
   }
 
-  return { ads, meta, ga4Totais, ga4Detalhes, gsc, leads, pedidos, nectar };
+  const ga4 = separarGa4(ga4Linhas as any[]);
+  if (!comDetalhes) ga4.origem = ga4.cidade = ga4.dispositivo = ga4.navegador = ga4.pagina = [];
+  return { ads, meta, ga4, gsc: gsc as any[], unicos: unicos as UsuariosPeriodo | null, leads, pedidos, nectar };
 }
 
 // ───────────────────────────── cálculo ─────────────────────────────
@@ -250,9 +252,11 @@ function nomeCanalGa4(src: string, med: string): string {
   return `${src} / ${med}`;
 }
 
-function resumoGa4(totais: any[], detalhes: any[]) {
+function resumoGa4(g: Ga4Separado, unicos: UsuariosPeriodo | null) {
+  const totais = g.totais;
   const sess = totais.reduce((s, l) => s + n(l.sessions), 0);
-  const usu = totais.reduce((s, l) => s + n(l.total_users), 0);
+  // Usuários não se somam por dia (o mesmo visitante contaria várias vezes): usa o número do GA4.
+  const usu = unicos ? unicos.usuarios : totais.reduce((s, l) => s + n(l.total_users), 0);
   const pv = totais.reduce((s, l) => s + n(l.page_views), 0);
   const eng = totais.reduce((s, l) => s + n(l.engaged_sessions), 0);
   const dur = div(totais.reduce((s, l) => s + n(l.average_session_duration) * n(l.sessions), 0), sess);
@@ -265,16 +269,16 @@ function resumoGa4(totais: any[], detalhes: any[]) {
     duracao_media_sessao_seg: Math.round(dur),
     paginas_por_sessao: r2(div(pv, sess)),
   };
-  if (!detalhes.length) return base;
+  if (!g.origem.length && !g.pagina.length) return base;
   const limpo = (v: string) => (v && v !== "(not set)" ? v : "");
   return {
     ...base,
-    origens_das_sessoes: participacao(detalhes, (l) => nomeCanalGa4(l.session_source, l.session_medium), (l) => n(l.sessions), 8),
-    cidades: participacao(detalhes, (l) => limpo(l.city), (l) => n(l.sessions), 10),
-    dispositivos: participacao(detalhes, (l) => limpo(l.device_category), (l) => n(l.sessions), 4),
+    origens_das_sessoes: participacao(g.origem, (l) => nomeCanalGa4(l.session_source, l.session_medium), (l) => n(l.sessions), 8),
+    cidades: participacao(g.cidade, (l) => limpo(l.city), (l) => n(l.sessions), 10),
+    dispositivos: participacao(g.dispositivo, (l) => limpo(l.device_category), (l) => n(l.sessions), 4),
     paginas_mais_vistas: (() => {
       const mapa = new Map<string, number>();
-      for (const l of detalhes) mapa.set(l.page_path, (mapa.get(l.page_path) || 0) + n(l.page_views));
+      for (const l of g.pagina) if (l.page_path) mapa.set(l.page_path, (mapa.get(l.page_path) || 0) + n(l.page_views));
       return topN([...mapa.entries()], (e) => e[1], 8).map(([pagina, v]) => ({ pagina, visualizacoes: v }));
     })(),
   };
@@ -429,7 +433,7 @@ function serieDiaria(per: Periodo, b: Bruto, usaCrm: boolean) {
   for (let d = per.inicio; d <= per.fim; d = addDias(d, 1)) dias[d] = { data: d, investimento: 0, cliques: 0, sessoes: 0, leads: 0 };
   for (const l of b.ads) if (dias[l.metric_date]) { dias[l.metric_date].investimento += n(l.cost); dias[l.metric_date].cliques += n(l.clicks); if (!usaCrm) dias[l.metric_date].leads += n(l.conversions); }
   for (const l of b.meta) if (dias[l.metric_date]) { dias[l.metric_date].investimento += n(l.spend); dias[l.metric_date].cliques += n(l.clicks); if (!usaCrm) dias[l.metric_date].leads += n(l.conversions); }
-  for (const l of b.ga4Totais) if (dias[l.metric_date]) dias[l.metric_date].sessoes += n(l.sessions);
+  for (const l of b.ga4.totais) if (dias[l.metric_date]) dias[l.metric_date].sessoes += n(l.sessions);
   if (usaCrm) for (const l of b.leads) { const d = diaBR(l.data_criacao); if (dias[d]) dias[d].leads += 1; }
   return Object.values(dias).map((d: any) => ({ ...d, investimento: r2(d.investimento), leads: r2(d.leads) }));
 }
@@ -437,7 +441,7 @@ function serieDiaria(per: Periodo, b: Bruto, usaCrm: boolean) {
 function medir(cfg: ReportCfg, per: Periodo, b: Bruto, comDetalhes: boolean) {
   const google = resumoMidia(b.ads, "cost", per.dias);
   const meta = resumoMidia(b.meta, "spend", per.dias);
-  const ga4 = resumoGa4(b.ga4Totais, comDetalhes ? b.ga4Detalhes : []);
+  const ga4 = resumoGa4(b.ga4, b.unicos);
   const gsc = resumoGsc(b.gsc, comDetalhes);
   const usaDeclabs = !!cfg.crm_workspace_suffix;
   const crm = usaDeclabs ? resumoCrmDeclabs(cfg, b.leads, b.pedidos) : resumoNectar(b.nectar, per.inicio, per.fim);

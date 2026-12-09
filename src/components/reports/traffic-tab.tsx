@@ -6,6 +6,9 @@ import {
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { separarGa4 } from "@/lib/ga4/linhas";
 import { 
   ResponsiveContainer, AreaChart, Area, XAxis, YAxis, 
   CartesianGrid, Tooltip, Legend, PieChart, Pie, Cell 
@@ -18,16 +21,34 @@ import {
 interface TrafficTabProps {
   metrics: any[];
   activeReport: ReportConfig;
+  startDateStr?: string;
+  endDateStr?: string;
 }
 
-export function TrafficTab({ metrics, activeReport }: TrafficTabProps) {
+export function TrafficTab({ metrics, activeReport, startDateStr, endDateStr }: TrafficTabProps) {
+  // Usuários do período vêm direto do GA4: somar os dias conta o mesmo visitante várias vezes.
+  const { data: unicos } = useQuery({
+    queryKey: ["ga4-usuarios", activeReport?.id, startDateStr, endDateStr],
+    enabled: !!activeReport?.id && !!startDateStr && !!endDateStr,
+    staleTime: 30 * 60_000,
+    queryFn: async () => {
+      const { data: s } = await supabase.auth.getSession();
+      const token = s.session?.access_token;
+      const r = await fetch("/api/ga4-usuarios", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        body: JSON.stringify({ reportId: activeReport.id, startDateStr, endDateStr }),
+      });
+      if (!r.ok) return null;
+      const j = await r.json();
+      return j?.disponivel ? (j as { usuarios: number; usuarios_ativos: number; novos_usuarios: number }) : null;
+    },
+  });
+
   const data = useMemo(() => {
-    // A tabela do GA4 tem uma linha de TOTAL por dia (page_path vazio) e linhas de DETALHE.
-    // Totais e gráfico usam só as linhas de total; as listas usam só as de detalhe.
-    const totais = metrics.filter((m) => !m.page_path);
-    const detalhes = metrics.filter((m) => !!m.page_path);
-    const base = totais.length ? totais : metrics;
-    const det = detalhes.length ? detalhes : metrics;
+    // Totais e gráfico usam só a linha de total do dia; cada lista usa a sua quebra (src/lib/ga4/linhas.ts).
+    const g = separarGa4(metrics);
+    const base = g.totais;
     const totalSessions = base.reduce((sum, item) => sum + (item.sessions || 0), 0);
     const totalUsers = base.reduce((sum, item) => sum + (item.total_users || 0), 0);
     const totalPageViews = base.reduce((sum, item) => sum + (item.page_views || 0), 0);
@@ -65,7 +86,7 @@ export function TrafficTab({ metrics, activeReport }: TrafficTabProps) {
 
     // Group by Page Path
     const pageMap: { [path: string]: { path: string; sessions: number; pageViews: number; events: number } } = {};
-    det.forEach(item => {
+    g.pagina.forEach(item => {
       const p = item.page_path || "/";
       if (!pageMap[p]) {
         pageMap[p] = { path: p, sessions: 0, pageViews: 0, events: 0 };
@@ -78,7 +99,7 @@ export function TrafficTab({ metrics, activeReport }: TrafficTabProps) {
 
     // Group by Session Source
     const sourceMap: { [source: string]: { source: string; sessions: number; users: number; transactions: number } } = {};
-    det.forEach(item => {
+    g.origem.forEach(item => {
       let s = item.session_source || "(not set)";
       if (s === "(not set)") s = "Desconhecido";
       
@@ -93,7 +114,7 @@ export function TrafficTab({ metrics, activeReport }: TrafficTabProps) {
 
     // Group by City
     const cityMap: { [city: string]: { city: string; sessions: number } } = {};
-    det.forEach(item => {
+    g.cidade.forEach(item => {
       let c = item.city || "(not set)";
       if (c === "(not set)") c = "Desconhecido";
       
@@ -106,7 +127,7 @@ export function TrafficTab({ metrics, activeReport }: TrafficTabProps) {
 
     // Group by Device Category
     const deviceMap: { [device: string]: { name: string; value: number } } = {};
-    det.forEach(item => {
+    g.dispositivo.forEach(item => {
       const d = item.device_category || "desktop";
       const name = d.charAt(0).toUpperCase() + d.slice(1);
       if (!deviceMap[name]) {
@@ -118,7 +139,7 @@ export function TrafficTab({ metrics, activeReport }: TrafficTabProps) {
 
     // Group by Browser
     const browserMap: { [browser: string]: { browser: string; sessions: number } } = {};
-    det.forEach(item => {
+    g.navegador.forEach(item => {
       let b = item.browser || "(not set)";
       if (b === "(not set)") b = "Desconhecido";
       
@@ -180,7 +201,13 @@ export function TrafficTab({ metrics, activeReport }: TrafficTabProps) {
       
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <CustomKpiCard label="Sessões" value={data.totalSessions.toLocaleString("pt-BR")} icon={Globe} hint="Volume de visitas" color="blue" />
-        <CustomKpiCard label="Usuários" value={data.totalUsers.toLocaleString("pt-BR")} icon={Activity} hint="Visitantes únicos" color="cyan" />
+        <CustomKpiCard
+          label="Usuários"
+          value={(unicos ? unicos.usuarios : data.totalUsers).toLocaleString("pt-BR")}
+          icon={Activity}
+          hint={unicos ? "Visitantes únicos no período" : "Soma dos usuários de cada dia"}
+          color="cyan"
+        />
         <CustomKpiCard label="Visualizações" value={data.totalPageViews.toLocaleString("pt-BR")} icon={MousePointer} hint="Páginas vistas" color="green" />
         <CustomKpiCard label="Eventos" value={data.totalEvents.toLocaleString("pt-BR")} icon={TrendingUp} hint="Interações totais" color="indigo" />
       </div>
@@ -231,7 +258,13 @@ export function TrafficTab({ metrics, activeReport }: TrafficTabProps) {
       />
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <CustomKpiCard label="Usuários Ativos" value={data.totalActiveUsers.toLocaleString("pt-BR")} icon={Award} hint="Atividade recorrente" color="blue" />
+        <CustomKpiCard
+          label="Usuários Ativos"
+          value={(unicos ? unicos.usuarios_ativos : data.totalActiveUsers).toLocaleString("pt-BR")}
+          icon={Award}
+          hint={unicos ? "Únicos no período, igual ao GA4" : "Soma dos usuários ativos de cada dia"}
+          color="blue"
+        />
         <CustomKpiCard label="Duração Média" value={formatDuration(data.avgDurationSeconds)} icon={Clock} hint="Tempo médio logado" color="indigo" />
         <CustomKpiCard label="Taxa de Rejeição" value={`${data.avgBounceRate.toFixed(2)}%`} icon={Percent} hint="Saídas sem interação" color="red" />
         <CustomKpiCard label="Engajamento" value={`${data.avgEngagementRate.toFixed(2)}%`} icon={Activity} hint="Sessões com engajamento" color="green" />

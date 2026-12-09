@@ -257,41 +257,72 @@ def import_ga4(sb: Supabase, cfg: dict, token: str, start: str, end: str) -> int
         })
     n_totals = len(rows)
 
-    details = _ga4_report(token, prop, {
-        "dateRanges": dr,
-        "dimensions": [{"name": n} for n in (
-            "date", "pagePath", "sessionSource", "sessionMedium", "city", "deviceCategory", "browser")],
-        "metrics": [{"name": "sessions"}, {"name": "totalUsers"}, {"name": "screenPageViews"}],
-    })
-    seen = set()
-    for row in details:
-        d = [dv.get("value") or "" for dv in row["dimensionValues"]]
-        v = [mv["value"] for mv in row["metricValues"]]
-        source, medium = d[2], d[3]
-        rec = {
-            "client_id": cfg["id"],
-            "metric_date": _ga4_date(d[0]),
-            "page_path": d[1],
-            "session_manual_source_medium": f"{source} / {medium}" if source and medium else "",
-            "session_source": source, "session_medium": medium,
-            "city": d[4], "device_category": d[5], "browser": d[6],
-            "sessions": int(float(v[0])), "total_users": int(float(v[1])),
-            "page_views": int(float(v[2])), "active_users": 0, "bounce_rate": 0.0,
-            "engagement_rate": 0.0, "average_session_duration": 0.0, "engaged_sessions": 0,
-            "events": 0, "total_ad_revenue": 0.0, "transactions": 0, "session_duration": 0.0,
-        }
-        key = tuple(rec[k] for k in ("metric_date", "page_path", "session_manual_source_medium",
-                                      "session_source", "session_medium", "city",
-                                      "device_category", "browser"))
-        if key in seen:  # evita conflito duplicado dentro do mesmo lote
-            continue
-        seen.add(key)
-        rows.append(rec)
+    # Quebras: UMA consulta por dimensão (como o próprio GA4 mostra). Juntar página + origem +
+    # cidade numa consulta só fazia uma sessão contar uma vez por página vista e inflava as somas.
+    # Cada linha tem só a sua dimensão preenchida (scope diz qual) e as outras vazias.
+    met = [{"name": n} for n in ("sessions", "totalUsers", "screenPageViews", "eventCount", "engagedSessions")]
+    quebras = {
+        "origem": ["sessionSource", "sessionMedium"],
+        "cidade": ["city"],
+        "dispositivo": ["deviceCategory"],
+        "navegador": ["browser"],
+        "pagina": ["pagePath"],
+    }
+    det_rows, seen = [], set()
+    for scope, dims in quebras.items():
+        rel = _ga4_report(token, prop, {
+            "dateRanges": dr,
+            "dimensions": [{"name": "date"}] + [{"name": n} for n in dims],
+            "metrics": met,
+        })
+        for row in rel:
+            d = [(dv.get("value") or "").strip() or "(not set)" for dv in row["dimensionValues"]]
+            v = [mv["value"] for mv in row["metricValues"]]
+            rec = {
+                "client_id": cfg["id"], "metric_date": _ga4_date(d[0]), "scope": scope,
+                "page_path": "", "session_manual_source_medium": "", "session_source": "",
+                "session_medium": "", "city": "", "device_category": "", "browser": "",
+                "sessions": int(float(v[0])), "total_users": int(float(v[1])),
+                "page_views": int(float(v[2])), "events": int(float(v[3])),
+                "engaged_sessions": int(float(v[4])), "active_users": 0, "bounce_rate": 0.0,
+                "engagement_rate": 0.0, "average_session_duration": 0.0,
+                "total_ad_revenue": 0.0, "transactions": 0, "session_duration": 0.0,
+            }
+            if scope == "origem":
+                rec.update(session_source=d[1], session_medium=d[2], session_manual_source_medium=f"{d[1]} / {d[2]}")
+            elif scope == "cidade":
+                rec["city"] = d[1]
+            elif scope == "dispositivo":
+                rec["device_category"] = d[1]
+            elif scope == "navegador":
+                rec["browser"] = d[1]
+            else:
+                rec["page_path"] = d[1]
+            key = tuple(rec[k] for k in ("metric_date", "page_path", "session_manual_source_medium",
+                                          "session_source", "session_medium", "city",
+                                          "device_category", "browser"))
+            if key in seen:  # evita conflito duplicado dentro do mesmo lote
+                continue
+            seen.add(key)
+            det_rows.append(rec)
+
+    for r in rows:
+        r["scope"] = "total"
+    # Remove as quebras antigas do período (formato combinado ou de rodadas anteriores) antes de gravar
+    # as novas; as linhas de total são atualizadas pelo upsert.
+    if det_rows:
+        resp = sb.session.delete(f"{sb.base}/{table}", params={
+            "client_id": f"eq.{cfg['id']}", "and": f"(metric_date.gte.{start},metric_date.lte.{end})",
+            "or": "(scope.is.null,scope.neq.total)",
+        }, headers={"Prefer": "return=minimal"}, timeout=HTTP_TIMEOUT)
+        if resp.status_code >= 300:
+            raise RuntimeError(f"GA4 limpeza {resp.status_code}: {resp.text[:500]}")
+    rows += det_rows
 
     if rows:
         sb.upsert(table, rows, "client_id,metric_date,page_path,session_manual_source_medium,"
                                "session_source,session_medium,city,device_category,browser")
-    log(f"   GA4: {len(rows)} linhas ({n_totals} totais + {len(rows) - n_totals} detalhes) -> {table}")
+    log(f"   GA4: {len(rows)} linhas ({n_totals} totais + {len(det_rows)} quebras) -> {table}")
     return len(rows)
 
 

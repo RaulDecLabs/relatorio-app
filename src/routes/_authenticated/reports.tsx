@@ -929,7 +929,7 @@ function ReportsPage() {
 
 
           {activeTab === "traffic" && (
-            <TrafficTab metrics={metrics} activeReport={activeReport} />
+            <TrafficTab metrics={metrics} activeReport={activeReport} startDateStr={startDateStr} endDateStr={endDateStr} />
           )}
 
           {activeTab === "ads" && (
