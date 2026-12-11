@@ -150,33 +150,6 @@ export function NectarCrmTab({ activeReport, startDateStr, endDateStr, deals = [
 
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
-      <Card className="border-blue-500/30 bg-gradient-to-r from-blue-500/10 via-card/80 to-purple-500/10 shadow-sm backdrop-blur-md">
-        <CardContent className="p-4 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-500/20 text-blue-500 border border-blue-500/30 shadow-inner">
-              <Target className="h-5 w-5" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h4 className="font-bold text-foreground sm:text-base">Integração Nectar CRM</h4>
-                {hasToken ? (
-                  <Badge variant="outline" className="bg-emerald-500/10 text-emerald-500 border-emerald-500/30 text-[11px]">
-                    <CheckCircle2 className="w-3 h-3 mr-1" /> Token Conectado
-                  </Badge>
-                ) : (
-                  <Badge variant="outline" className="bg-amber-500/10 text-amber-500 border-amber-500/30 text-[11px]">
-                    <ShieldAlert className="w-3 h-3 mr-1" /> Token Pendente
-                  </Badge>
-                )}
-              </div>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                Oportunidades comerciais e funil de vendas extraídas de {startDateStr} a {endDateStr}.
-              </p>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
       {!hasToken && (
         <Card className="border-border/70 shadow-none p-12 text-center bg-card/60 backdrop-blur-md">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-500/10 text-blue-500 mb-3">
