@@ -12,7 +12,6 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as ApiGenerateExecutiveSummaryRouteImport } from './routes/api/generate-executive-summary'
 import { Route as ApiGa4UsuariosRouteImport } from './routes/api/ga4-usuarios'
 import { Route as AuthenticatedUsersRouteImport } from './routes/_authenticated/users'
 import { Route as AuthenticatedTemplatesRouteImport } from './routes/_authenticated/templates'
@@ -56,12 +55,6 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiGenerateExecutiveSummaryRoute =
-  ApiGenerateExecutiveSummaryRouteImport.update({
-    id: '/api/generate-executive-summary',
-    path: '/api/generate-executive-summary',
-    getParentRoute: () => rootRouteImport,
-  } as any)
 const ApiGa4UsuariosRoute = ApiGa4UsuariosRouteImport.update({
   id: '/api/ga4-usuarios',
   path: '/api/ga4-usuarios',
@@ -227,7 +220,6 @@ export interface FileRoutesByFullPath {
   '/templates': typeof AuthenticatedTemplatesRoute
   '/users': typeof AuthenticatedUsersRoute
   '/api/ga4-usuarios': typeof ApiGa4UsuariosRoute
-  '/api/generate-executive-summary': typeof ApiGenerateExecutiveSummaryRoute
   '/clients/$id': typeof AuthenticatedClientsIdRoute
   '/api/public/ads-ingest': typeof ApiPublicAdsIngestRoute
   '/api/public/gsc-ingest': typeof ApiPublicGscIngestRoute
@@ -260,7 +252,6 @@ export interface FileRoutesByTo {
   '/templates': typeof AuthenticatedTemplatesRoute
   '/users': typeof AuthenticatedUsersRoute
   '/api/ga4-usuarios': typeof ApiGa4UsuariosRoute
-  '/api/generate-executive-summary': typeof ApiGenerateExecutiveSummaryRoute
   '/clients/$id': typeof AuthenticatedClientsIdRoute
   '/api/public/ads-ingest': typeof ApiPublicAdsIngestRoute
   '/api/public/gsc-ingest': typeof ApiPublicGscIngestRoute
@@ -295,7 +286,6 @@ export interface FileRoutesById {
   '/_authenticated/templates': typeof AuthenticatedTemplatesRoute
   '/_authenticated/users': typeof AuthenticatedUsersRoute
   '/api/ga4-usuarios': typeof ApiGa4UsuariosRoute
-  '/api/generate-executive-summary': typeof ApiGenerateExecutiveSummaryRoute
   '/_authenticated/clients/$id': typeof AuthenticatedClientsIdRoute
   '/api/public/ads-ingest': typeof ApiPublicAdsIngestRoute
   '/api/public/gsc-ingest': typeof ApiPublicGscIngestRoute
@@ -330,7 +320,6 @@ export interface FileRouteTypes {
     | '/templates'
     | '/users'
     | '/api/ga4-usuarios'
-    | '/api/generate-executive-summary'
     | '/clients/$id'
     | '/api/public/ads-ingest'
     | '/api/public/gsc-ingest'
@@ -363,7 +352,6 @@ export interface FileRouteTypes {
     | '/templates'
     | '/users'
     | '/api/ga4-usuarios'
-    | '/api/generate-executive-summary'
     | '/clients/$id'
     | '/api/public/ads-ingest'
     | '/api/public/gsc-ingest'
@@ -397,7 +385,6 @@ export interface FileRouteTypes {
     | '/_authenticated/templates'
     | '/_authenticated/users'
     | '/api/ga4-usuarios'
-    | '/api/generate-executive-summary'
     | '/_authenticated/clients/$id'
     | '/api/public/ads-ingest'
     | '/api/public/gsc-ingest'
@@ -422,7 +409,6 @@ export interface RootRouteChildren {
   AuthenticatedRoute: typeof AuthenticatedRouteWithChildren
   AuthRoute: typeof AuthRoute
   ApiGa4UsuariosRoute: typeof ApiGa4UsuariosRoute
-  ApiGenerateExecutiveSummaryRoute: typeof ApiGenerateExecutiveSummaryRoute
   ApiPublicAdsIngestRoute: typeof ApiPublicAdsIngestRoute
   ApiPublicGscIngestRoute: typeof ApiPublicGscIngestRoute
   ApiPublicIngestRoute: typeof ApiPublicIngestRoute
@@ -461,13 +447,6 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/generate-executive-summary': {
-      id: '/api/generate-executive-summary'
-      path: '/api/generate-executive-summary'
-      fullPath: '/api/generate-executive-summary'
-      preLoaderRoute: typeof ApiGenerateExecutiveSummaryRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/ga4-usuarios': {
@@ -708,7 +687,6 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRoute: AuthenticatedRouteWithChildren,
   AuthRoute: AuthRoute,
   ApiGa4UsuariosRoute: ApiGa4UsuariosRoute,
-  ApiGenerateExecutiveSummaryRoute: ApiGenerateExecutiveSummaryRoute,
   ApiPublicAdsIngestRoute: ApiPublicAdsIngestRoute,
   ApiPublicGscIngestRoute: ApiPublicGscIngestRoute,
   ApiPublicIngestRoute: ApiPublicIngestRoute,

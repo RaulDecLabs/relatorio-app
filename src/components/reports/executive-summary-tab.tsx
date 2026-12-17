@@ -18,8 +18,28 @@ interface ExecutiveSummaryTabProps {
   startDateStr: string;
   endDateStr: string;
   isClient: boolean;
+  /** Tipo do período escolhido (7, 30, 90, this_month, last_month, yesterday, custom). */
   days: string;
 }
+
+/** Chamada autenticada ao serviço Python do parecer (agente/ no repositório). */
+export async function agenteApi(caminho: string, init: RequestInit = {}) {
+  const { data: s } = await supabase.auth.getSession();
+  const token = s.session?.access_token;
+  return fetch(`/agente-api${caminho}`, {
+    ...init,
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(init.headers || {}),
+    },
+  });
+}
+
+const NOME_PERIODO: Record<string, string> = {
+  yesterday: "Ontem", "7": "Últimos 7 dias", "30": "Últimos 30 dias", "90": "Últimos 90 dias",
+  this_month: "Mês atual", last_month: "Mês anterior", custom: "Personalizado",
+};
 
 const brl = (v: number) => (v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const num = (v: number) => (v || 0).toLocaleString("pt-BR", { maximumFractionDigits: 1 });
@@ -105,22 +125,22 @@ function Barras({ itens, valor, rotulo }: { itens: any[]; valor: (i: any) => num
   );
 }
 
-export function ExecutiveSummaryTab({ activeReport, startDateStr, endDateStr, isClient }: ExecutiveSummaryTabProps) {
+export function ExecutiveSummaryTab({ activeReport, startDateStr, endDateStr, isClient, days }: ExecutiveSummaryTabProps) {
   const queryClient = useQueryClient();
+  const periodoTipo = days || "custom";
+  const personalizado = periodoTipo === "custom";
 
+  // O parecer fica salvo por cliente + TIPO de período ("Últimos 30 dias" muda de datas todo dia):
+  // aparece para todos o último gerado, até alguém gerar outro. Personalizado continua por data.
   const { data: summary, isLoading } = useQuery({
-    queryKey: ["executive-summary", activeReport?.id, startDateStr, endDateStr],
+    queryKey: ["executive-summary", activeReport?.id, periodoTipo, personalizado ? `${startDateStr}|${endDateStr}` : ""],
     enabled: !!activeReport?.id,
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("executive_summaries")
-        .select("*")
-        .eq("report_id", activeReport.id)
-        .eq("period_start", startDateStr)
-        .eq("period_end", endDateStr)
-        .order("created_at", { ascending: false })
-        .limit(1)
-        .maybeSingle();
+      let q = supabase.from("executive_summaries").select("*").eq("report_id", activeReport.id);
+      q = personalizado
+        ? q.eq("period_start", startDateStr).eq("period_end", endDateStr)
+        : q.eq("periodo_tipo" as any, periodoTipo);
+      const { data, error } = await q.order("created_at", { ascending: false }).limit(1).maybeSingle();
       if (error) throw error;
       return data;
     },
@@ -128,15 +148,12 @@ export function ExecutiveSummaryTab({ activeReport, startDateStr, endDateStr, is
 
   const gerar = useMutation({
     mutationFn: async () => {
-      const { data: s } = await supabase.auth.getSession();
-      const token = s.session?.access_token;
-      const res = await fetch("/api/generate-executive-summary", {
+      const res = await agenteApi("/parecer/gerar", {
         method: "POST",
-        headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-        body: JSON.stringify({ reportId: activeReport.id, startDateStr, endDateStr }),
+        body: JSON.stringify({ reportId: activeReport.id, inicio: startDateStr, fim: endDateStr, periodoTipo }),
       });
-      const json = await res.json().catch(async () => ({ success: false, error: await res.text().catch(() => "") }));
-      if (!res.ok || json.success === false) throw new Error(json.error || "Falha ao gerar o parecer");
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || json.success === false) throw new Error(json.error || json.detail || `Falha ao gerar o parecer (${res.status})`);
       return json;
     },
     onSuccess: () => {
@@ -230,7 +247,7 @@ export function ExecutiveSummaryTab({ activeReport, startDateStr, endDateStr, is
               </Button>
               {!isClient && (
                 <Button onClick={() => gerar.mutate()} disabled={gerando} size="sm" className="border border-white/30 bg-white/10 text-white shadow-none hover:bg-white/20">
-                  <RefreshCcw className={cn("h-3.5 w-3.5", gerando && "animate-spin")} /> {gerando ? "Analisando..." : "Regerar"}
+                  <RefreshCcw className={cn("h-3.5 w-3.5", gerando && "animate-spin")} /> {gerando ? "Analisando..." : "Gerar novo parecer"}
                 </Button>
               )}
             </div>
@@ -246,6 +263,25 @@ export function ExecutiveSummaryTab({ activeReport, startDateStr, endDateStr, is
           </div>
         </div>
       </div>
+
+      {/* Parecer salvo x período de hoje: o parecer fica até alguém gerar outro. */}
+      {(d.periodo_analisado?.inicio !== startDateStr || d.periodo_analisado?.fim !== endDateStr) && (
+        <div className="no-print -mt-6 flex flex-col gap-3 rounded-lg border border-border bg-card px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-2 text-muted-foreground">
+            <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+            <span>
+              Este é o último parecer de <b className="text-foreground">{NOME_PERIODO[periodoTipo] || "período"}</b>, emitido em{" "}
+              {new Date(sd.gerado_em).toLocaleDateString("pt-BR")} e cobrindo {dataBR(d.periodo_analisado?.inicio)} a {dataBR(d.periodo_analisado?.fim)}.
+              {" "}Hoje esse período vai de {dataBR(startDateStr)} a {dataBR(endDateStr)}.
+            </span>
+          </div>
+          {!isClient && (
+            <Button onClick={() => gerar.mutate()} disabled={gerando} size="sm" variant="outline" className="shrink-0">
+              <RefreshCcw className={cn("h-3.5 w-3.5", gerando && "animate-spin")} /> {gerando ? "Analisando..." : "Atualizar para as datas de hoje"}
+            </Button>
+          )}
+        </div>
+      )}
 
       {/* Números do período (calculados pelo sistema, os mesmos que a IA leu) */}
       <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">

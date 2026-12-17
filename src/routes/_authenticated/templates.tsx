@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState, useEffect } from "react";
 import { Calendar } from "lucide-react";
 import { ExecutiveSummaryTab } from "@/components/reports/executive-summary-tab";
+import { ParecerChat } from "@/components/reports/parecer-chat";
 import { ErrorBoundary } from "@/components/error-boundary";
 import { AppShell } from "@/components/app-shell";
 import { PageHeader } from "@/components/page-header";
@@ -16,7 +17,7 @@ export const Route = createFileRoute("/_authenticated/templates")({
   component: TemplatesPage,
 });
 
-// O parecer é montado inteiro no servidor (src/lib/parecer): esta página só escolhe cliente e período.
+// O parecer e o chat rodam no serviço Python (agente/): esta página só escolhe cliente e período.
 
 const iso = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -143,6 +144,18 @@ function TemplatesPage() {
           </ErrorBoundary>
         )}
       </div>
+
+      {activeReport && startDateStr <= endDateStr && (
+        <ParecerChat
+          reportId={activeReport.id}
+          reportName={activeReport.name}
+          startDateStr={startDateStr}
+          endDateStr={endDateStr}
+          periodoTipo={dateRange}
+          isClient={isClient}
+          nomeUsuario={(user?.user_metadata?.full_name as string) || user?.email || ""}
+        />
+      )}
     </AppShell>
   );
 }
