@@ -42,7 +42,7 @@ export function SectionTitle({
   void color;
   return (
     <div className="flex items-center gap-3 mb-5 mt-12">
-      <div className="flex h-10 w-10 items-center justify-center rounded-md bg-primary text-primary-foreground shadow-[0_6px_16px_rgb(11_92_255/0.3)]">
+      <div className="flex h-10 w-10 items-center justify-center rounded-md bg-primary text-primary-foreground">
         <Icon className="h-4.5 w-4.5" strokeWidth={1.75} />
       </div>
       <div>

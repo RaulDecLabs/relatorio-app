@@ -146,7 +146,7 @@ export function NectarCrmTab({ activeReport, startDateStr, endDateStr, deals = [
     }
   };
 
-  const COLORS = ['#0b5cff', '#8fb4ff', '#6c8cff', '#ee5d50', '#ffb020', '#2fc56d'];
+  const COLORS = ['#3060d0', '#9db4e6', '#6c8cff', '#ee5d50', '#ffb020', '#2fc56d'];
 
   return (
     <div className="space-y-8 animate-in fade-in duration-500">

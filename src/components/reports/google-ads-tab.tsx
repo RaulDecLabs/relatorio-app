@@ -155,8 +155,8 @@ export function GoogleAdsTab({ adsMetrics, activeReport }: GoogleAdsTabProps) {
               <AreaChart data={data.adsChartData} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
                 <defs>
                   <linearGradient id="colorCost" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#0b5cff" stopOpacity={0.08} />
-                    <stop offset="95%" stopColor="#0b5cff" stopOpacity={0.08} />
+                    <stop offset="5%" stopColor="#3060d0" stopOpacity={0.08} />
+                    <stop offset="95%" stopColor="#3060d0" stopOpacity={0.08} />
                   </linearGradient>
                   <linearGradient id="colorClicks" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="5%" stopColor="#2fc56d" stopOpacity={0.35} />
@@ -168,7 +168,7 @@ export function GoogleAdsTab({ adsMetrics, activeReport }: GoogleAdsTabProps) {
                 <YAxis stroke="#a3aed0" fontSize={11} tickLine={false} axisLine={false} dx={-8} />
                 <Tooltip content={<CustomChartTooltip />} />
                 <Legend verticalAlign="top" height={36} iconType="circle" />
-                <Area type="monotone" dataKey="cost" stroke="#0b5cff" strokeWidth={3} strokeDasharray="0.1 6" strokeLinecap="round" activeDot={{ r: 5, fill: "#0b5cff", stroke: "#fff", strokeWidth: 2 }} name="Investimento (R$)" fillOpacity={1} fill="url(#colorCost)" />
+                <Area type="monotone" dataKey="cost" stroke="#3060d0" strokeWidth={3} strokeDasharray="0.1 6" strokeLinecap="round" activeDot={{ r: 5, fill: "#3060d0", stroke: "#fff", strokeWidth: 2 }} name="Investimento (R$)" fillOpacity={1} fill="url(#colorCost)" />
                 <Area type="monotone" dataKey="clicks" stroke="#2fc56d" strokeWidth={2.5} name="Cliques" fillOpacity={1} fill="url(#colorClicks)" />
               </AreaChart>
             </ResponsiveContainer>

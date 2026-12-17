@@ -209,7 +209,7 @@ export function ParecerChat({ reportId, reportName, startDateStr, endDateStr, pe
         <button
           onClick={() => setAberto(true)}
           aria-label="Abrir o Analista DecLabs"
-          className="group fixed bottom-6 right-6 z-50 flex items-center gap-2 rounded-full bg-primary py-3 pl-3 pr-5 text-sm font-bold text-primary-foreground shadow-[0_12px_32px_-8px_rgba(11,92,255,0.6)] transition-all hover:-translate-y-0.5 hover:shadow-[0_16px_40px_-8px_rgba(11,92,255,0.7)]"
+          className="group fixed bottom-6 right-6 z-50 flex items-center gap-2 rounded-full bg-primary py-3 pl-3 pr-5 text-sm font-bold text-primary-foreground transition-all"
         >
           <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/20">
             <Sparkles className="h-4 w-4" />
@@ -226,7 +226,7 @@ export function ParecerChat({ reportId, reportName, startDateStr, endDateStr, pe
           className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-card shadow-2xl animate-in fade-in slide-in-from-bottom-4 duration-200 sm:inset-auto sm:bottom-6 sm:right-6 sm:h-[min(640px,calc(100vh-3rem))] sm:w-[410px] sm:rounded-2xl sm:border sm:border-border"
         >
           {/* Cabeçalho */}
-          <div className="flex items-center gap-3 bg-gradient-to-r from-blue-700 via-primary to-blue-500 px-4 py-3.5 text-white">
+          <div className="flex items-center gap-3 bg-primary px-4 py-3.5 text-white">
             {tela === "historico" ? (
               <button onClick={() => setTela("chat")} aria-label="Voltar" className="rounded-md p-1 hover:bg-white/15">
                 <ChevronLeft className="h-5 w-5" />

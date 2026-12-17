@@ -67,7 +67,7 @@ export function AppSidebar() {
       <SidebarHeader>
         <div className="flex items-center justify-between px-3 pt-7 pb-8">
           <div className="flex items-center gap-2.5">
-            <div className="grid h-9 w-9 shrink-0 place-items-center rounded-md bg-primary text-primary-foreground shadow-[0_6px_16px_rgb(11_92_255/0.35)]">
+            <div className="grid h-9 w-9 shrink-0 place-items-center rounded-md bg-primary text-primary-foreground">
               <TrendingUp className="h-4.5 w-4.5" strokeWidth={2.25} />
             </div>
             {!collapsed && <div className="text-[15px] font-extrabold text-foreground">InsightOS</div>}

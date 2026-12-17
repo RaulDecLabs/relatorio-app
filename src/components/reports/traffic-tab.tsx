@@ -214,7 +214,7 @@ export function TrafficTab({ metrics, activeReport, startDateStr, endDateStr }: 
 
       {/* Time Series Chart */}
       <Card className="border-border/40 bg-card/40 backdrop-blur-xl shadow-xl overflow-hidden mt-6">
-        <CardHeader className="flex flex-row items-center justify-between pb-2 bg-gradient-to-r from-blue-500/5 to-transparent">
+        <CardHeader className="flex flex-row items-center justify-between pb-2">
           <div>
             <CardTitle className="text-base font-bold tracking-tight">Evolução de Tráfego Diário</CardTitle>
             <CardDescription>Sessões e visualizações consolidadas ao longo do tempo.</CardDescription>
@@ -229,8 +229,8 @@ export function TrafficTab({ metrics, activeReport, startDateStr, endDateStr }: 
               <AreaChart data={data.chartData} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
                 <defs>
                   <linearGradient id="colorSessions" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#0b5cff" stopOpacity={0.08} />
-                    <stop offset="95%" stopColor="#0b5cff" stopOpacity={0.08} />
+                    <stop offset="5%" stopColor="#3060d0" stopOpacity={0.08} />
+                    <stop offset="95%" stopColor="#3060d0" stopOpacity={0.08} />
                   </linearGradient>
                   <linearGradient id="colorPageViews" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="5%" stopColor="#2fc56d" stopOpacity={0.35} />
@@ -242,7 +242,7 @@ export function TrafficTab({ metrics, activeReport, startDateStr, endDateStr }: 
                 <YAxis stroke="#a3aed0" fontSize={11} tickLine={false} axisLine={false} dx={-8} />
                 <Tooltip content={<CustomChartTooltip />} />
                 <Legend verticalAlign="top" height={36} iconType="circle" />
-                <Area type="monotone" dataKey="sessions" stroke="#0b5cff" strokeWidth={3} strokeDasharray="0.1 6" strokeLinecap="round" activeDot={{ r: 5, fill: "#0b5cff", stroke: "#fff", strokeWidth: 2 }} name="Sessões" fillOpacity={1} fill="url(#colorSessions)" />
+                <Area type="monotone" dataKey="sessions" stroke="#3060d0" strokeWidth={3} strokeDasharray="0.1 6" strokeLinecap="round" activeDot={{ r: 5, fill: "#3060d0", stroke: "#fff", strokeWidth: 2 }} name="Sessões" fillOpacity={1} fill="url(#colorSessions)" />
                 <Area type="monotone" dataKey="pageViews" stroke="#2fc56d" strokeWidth={2.5} name="Visualizações" fillOpacity={1} fill="url(#colorPageViews)" />
               </AreaChart>
             </ResponsiveContainer>
@@ -371,10 +371,10 @@ export function TrafficTab({ metrics, activeReport, startDateStr, endDateStr }: 
                   >
                     {data.deviceData.map((entry, index) => {
                       const colors = {
-                        Desktop: "#0b5cff",
+                        Desktop: "#3060d0",
                         Mobile: "#2fc56d",
                         Tablet: "#ffb020",
-                        Smarttv: "#8fb4ff",
+                        Smarttv: "#9db4e6",
                         Other: "#a3aed0"
                       };
                       const color = colors[entry.name as keyof typeof colors] || colors.Other;

@@ -323,8 +323,8 @@ export function CrmDeclabsTab({ activeReport, startDateStr, endDateStr: fimRelat
                       <XAxis dataKey="date" stroke="#a3aed0" fontSize={11} tickLine={false} axisLine={false} dy={8}
                         tickFormatter={(v) => { const [, m, d] = String(v).split("-"); return `${d}/${m}`; }} />
                       <YAxis stroke="#a3aed0" fontSize={11} tickLine={false} axisLine={false} dx={-8} />
-                      <Tooltip content={<CustomChartTooltip />} cursor={{ fill: "#0b5cff", fillOpacity: 0.04 }} />
-                      <Bar dataKey="faturamento" name="Faturamento (R$)" fill="#0b5cff" stroke="#0b5cff" radius={[2, 2, 0, 0]} maxBarSize={36} />
+                      <Tooltip content={<CustomChartTooltip />} cursor={{ fill: "#3060d0", fillOpacity: 0.04 }} />
+                      <Bar dataKey="faturamento" name="Faturamento (R$)" fill="#3060d0" stroke="#3060d0" radius={[2, 2, 0, 0]} maxBarSize={36} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>

@@ -88,7 +88,7 @@ function Secao({ icon: Icon, titulo, descricao, children }: { icon: any; titulo:
   return (
     <section className="space-y-4 break-inside-avoid">
       <div className="flex items-center gap-3">
-        <div className="flex h-9 w-9 items-center justify-center rounded-md bg-primary text-primary-foreground shadow-[0_6px_16px_rgb(11_92_255/0.3)]">
+        <div className="flex h-9 w-9 items-center justify-center rounded-md bg-primary text-primary-foreground">
           <Icon className="h-4 w-4" />
         </div>
         <div>
@@ -231,7 +231,7 @@ export function ExecutiveSummaryTab({ activeReport, startDateStr, endDateStr, is
       `}</style>
 
       {/* Capa */}
-      <div className="relative overflow-hidden rounded-xl bg-gradient-to-br from-blue-700 via-primary to-blue-400 p-8 text-white shadow-xl md:p-12">
+      <div className="relative overflow-hidden rounded-xl bg-primary p-8 text-white shadow-xl md:p-12">
         <div className="absolute -right-20 -top-20 h-72 w-72 rounded-full bg-white/10 blur-3xl" />
         <div className="relative z-10">
           <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
@@ -372,7 +372,7 @@ export function ExecutiveSummaryTab({ activeReport, startDateStr, endDateStr, is
                     <Tooltip formatter={(v: number, nome: string) => [nome === "Investimento" ? brl(v) : num(v), nome]}
                       contentStyle={{ borderRadius: 6, border: "1px solid #e9eef7", fontSize: 12 }} />
                     <Bar yAxisId="r" dataKey="investimento" name="Investimento" fill="#bcd2ff" radius={[3, 3, 0, 0]} />
-                    <Line yAxisId="l" type="monotone" dataKey="leads" name="Leads" stroke="#0b5cff" strokeWidth={3}
+                    <Line yAxisId="l" type="monotone" dataKey="leads" name="Leads" stroke="#3060d0" strokeWidth={3}
                       strokeDasharray="0.1 6" strokeLinecap="round" dot={false} activeDot={{ r: 5 }} />
                   </ComposedChart>
                 </ResponsiveContainer>
